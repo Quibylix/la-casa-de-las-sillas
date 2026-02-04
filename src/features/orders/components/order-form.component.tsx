@@ -1,7 +1,7 @@
 "use client";
 
 import "dayjs/locale/es";
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useForm } from "@mantine/form";
 import {
   Button,
@@ -15,6 +15,7 @@ import {
   LoadingOverlay,
   Alert,
   Divider,
+  Autocomplete,
 } from "@mantine/core";
 import { PRICES } from "@/features/orders/constants/prices.constant";
 import { DatePickerInput } from "@mantine/dates";
@@ -28,6 +29,7 @@ import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
 import dayjs from "dayjs";
 import { ResultAsync } from "neverthrow";
 import { createOrderAction } from "../actions/create-order.action";
+import { searchCustomersAction } from "../actions/search-customers.action";
 
 export type OrderFormValues = {
   id: string;
@@ -44,6 +46,12 @@ export function OrderForm() {
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const DEBOUNCE_DELAY = 500;
+  const [clientOptions, setClientNameOptions] = useState<
+    Map<string, { name: string; contact: string }>
+  >(new Map());
+  const clientNamesTimerRef = useRef<NodeJS.Timeout | null>(null);
+
   const form = useForm<OrderFormValues>({
     initialValues: {
       id: "",
@@ -59,6 +67,36 @@ export function OrderForm() {
       clientName: (val) => (val.length < 2 ? "Nombre requerido" : null),
       pickupDate: (val) => (!val ? "Fecha requerida" : null),
       daysRented: (val) => (val < 1 ? "Mínimo 1 día" : null),
+    },
+    onValuesChange: (values, prevValues) => {
+      if (values.clientName !== prevValues.clientName) {
+        if (clientNamesTimerRef.current) {
+          clearTimeout(clientNamesTimerRef.current);
+        }
+
+        clientNamesTimerRef.current = setTimeout(async () => {
+          const result = await ResultAsync.fromThrowable(() =>
+            searchCustomersAction(values.clientName),
+          )();
+
+          if (result.isErr() || "error" in result.value) {
+            setClientNameOptions(new Map());
+            return;
+          }
+
+          setClientNameOptions(
+            new Map(
+              result.value.data.map((customer) => [
+                customer.id,
+                {
+                  name: customer.name,
+                  contact: customer.contact,
+                },
+              ]),
+            ),
+          );
+        }, DEBOUNCE_DELAY);
+      }
     },
   });
 
@@ -89,6 +127,8 @@ export function OrderForm() {
     setIsPending(false);
   };
 
+  const clientKeys = useMemo(() => [...clientOptions.keys()], [clientOptions]);
+
   return (
     <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
       <LoadingOverlay visible={isPending} />
@@ -110,11 +150,35 @@ export function OrderForm() {
 
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md">
-          <TextInput
+          <Autocomplete
             label="Cliente"
             placeholder="Nombre completo"
             required
-            {...form.getInputProps("clientName")}
+            value={form.values.clientName}
+            onChange={(value) => {
+              form.setFieldValue("clientName", value);
+            }}
+            data={clientKeys}
+            renderOption={({ option }) => {
+              const customer = clientOptions.get(option.value);
+              return `${customer?.name} - ${customer?.contact}`;
+            }}
+            comboboxProps={{
+              onOptionSubmit: (option) => {
+                const customer = clientOptions.get(option);
+                if (customer) {
+                  form.setFieldValue("clientName", customer.name);
+                  form.setFieldValue("contact", customer.contact);
+                }
+              },
+            }}
+            filter={({ options, search }) => {
+              return options.length === 1 &&
+                "value" in options[0] &&
+                clientOptions.get(options[0].value)?.name === search
+                ? []
+                : options;
+            }}
           />
           <TextInput
             label="Contacto"
