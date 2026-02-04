@@ -35,6 +35,9 @@ importers:
       '@tabler/icons-react':
         specifier: ^3.36.1
         version: 3.36.1(react@19.2.3)
+      dayjs:
+        specifier: ^1.11.19
+        version: 1.11.19
       husky:
         specifier: ^9.1.7
         version: 9.1.7
