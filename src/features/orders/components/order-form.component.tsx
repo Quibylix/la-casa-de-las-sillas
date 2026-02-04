@@ -1,0 +1,219 @@
+"use client";
+
+import "dayjs/locale/es";
+import { useState } from "react";
+import { useForm } from "@mantine/form";
+import {
+  Button,
+  Text,
+  TextInput,
+  NumberInput,
+  Group,
+  Paper,
+  Title,
+  SimpleGrid,
+  LoadingOverlay,
+  Alert,
+  Divider,
+} from "@mantine/core";
+import { PRICES } from "@/features/orders/constants/prices.constant";
+import { DatePickerInput } from "@mantine/dates";
+import {
+  IconAlertTriangle,
+  IconCalculator,
+  IconDeviceFloppy,
+  IconCalendarEvent,
+} from "@tabler/icons-react";
+import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
+import dayjs from "dayjs";
+import { ResultAsync } from "neverthrow";
+import { createOrderAction } from "../actions/create-order.action";
+
+export type OrderFormValues = {
+  id: string;
+  clientName: string;
+  contact: string;
+  pickupDate: Date;
+  daysRented: number;
+  chairs: number;
+  tables: number;
+  tablecloths: number;
+};
+
+export function OrderForm() {
+  const [isPending, setIsPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const form = useForm<OrderFormValues>({
+    initialValues: {
+      id: "",
+      clientName: "",
+      contact: "",
+      pickupDate: new Date(),
+      daysRented: 1,
+      chairs: 0,
+      tables: 0,
+      tablecloths: 0,
+    },
+    validate: {
+      clientName: (val) => (val.length < 2 ? "Nombre requerido" : null),
+      pickupDate: (val) => (!val ? "Fecha requerida" : null),
+      daysRented: (val) => (val < 1 ? "Mínimo 1 día" : null),
+    },
+  });
+
+  const estimatedTotal = calculateTotal(form.values);
+
+  const handleSubmit = async (values: OrderFormValues) => {
+    setIsPending(true);
+    setError(null);
+
+    const createOrderResult = await ResultAsync.fromThrowable(() =>
+      createOrderAction(values),
+    )();
+
+    if (createOrderResult.isErr()) {
+      setError("Error interno al crear la orden.");
+      setIsPending(false);
+      return;
+    }
+
+    const result = createOrderResult.value;
+    if (result.error) {
+      setError(result.error);
+      setIsPending(false);
+      return;
+    }
+
+    form.reset();
+    setIsPending(false);
+  };
+
+  return (
+    <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
+      <LoadingOverlay visible={isPending} />
+
+      <Group justify="space-between" mb="lg">
+        <Title order={3}>Nueva Reserva</Title>
+      </Group>
+
+      {error && (
+        <Alert
+          icon={<IconAlertTriangle size={16} />}
+          title="Error"
+          color="red"
+          mb="md"
+        >
+          {error}
+        </Alert>
+      )}
+
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md">
+          <TextInput
+            label="Cliente"
+            placeholder="Nombre completo"
+            required
+            {...form.getInputProps("clientName")}
+          />
+          <TextInput
+            label="Contacto"
+            placeholder="Teléfono / WhatsApp"
+            {...form.getInputProps("contact")}
+          />
+        </SimpleGrid>
+
+        <Divider my="sm" label="Fechas y Duración" labelPosition="center" />
+
+        <SimpleGrid cols={{ base: 1, sm: 3 }} mb="md">
+          <DatePickerInput
+            label="Fecha Retiro"
+            leftSection={<IconCalendarEvent size={18} />}
+            locale="es"
+            clearable={false}
+            {...form.getInputProps("pickupDate")}
+            valueFormat="DD [de] MMMM [de] YYYY"
+          />
+
+          <NumberInput
+            label="Días de Renta"
+            min={1}
+            max={30}
+            allowNegative={false}
+            {...form.getInputProps("daysRented")}
+          />
+
+          <DatePickerInput
+            label="Fecha de Devolución"
+            leftSection={<IconCalendarEvent size={18} />}
+            locale="es"
+            valueFormat="DD [de] MMMM [de] YYYY"
+            value={dayjs(form.values.pickupDate, { locale: "es" })
+              .add(form.values.daysRented, "day")
+              .toDate()}
+            readOnly
+            disabled
+            style={{ pointerEvents: "none" }}
+            styles={{
+              input: {
+                color: "var(--mantine-color-text)",
+                opacity: 0.8,
+              },
+            }}
+          />
+        </SimpleGrid>
+
+        <Divider my="sm" label="Inventario" labelPosition="center" />
+
+        <SimpleGrid cols={{ base: 1, sm: 3 }} mb="xl">
+          <NumberInput
+            label="Sillas"
+            description={`$${(PRICES.CHAIR / 100).toFixed(2)} c/u`}
+            min={0}
+            allowNegative={false}
+            {...form.getInputProps("chairs")}
+          />
+          <NumberInput
+            label="Mesas"
+            description={`$${(PRICES.TABLE / 100).toFixed(2)} c/u`}
+            min={0}
+            allowNegative={false}
+            {...form.getInputProps("tables")}
+          />
+          <NumberInput
+            label="Manteles"
+            description={`$${(PRICES.TABLECLOTH / 100).toFixed(2)} c/u`}
+            min={0}
+            allowNegative={false}
+            {...form.getInputProps("tablecloths")}
+          />
+        </SimpleGrid>
+
+        <Paper bg="gray.1" p="sm" radius="md" mb="lg">
+          <Group justify="space-between">
+            <Group gap="xs">
+              <IconCalculator size={24} opacity={0.7} />
+              <div>
+                <Text fw={500} lh={1}>
+                  Total a Cobrar:
+                </Text>
+                <Text size="xs" c="dimmed">
+                  Incluye descuentos por combo
+                </Text>
+              </div>
+            </Group>
+            <Text size="lg" fw={900} c="blue">
+              ${(estimatedTotal / 100).toFixed(2)}
+            </Text>
+          </Group>
+        </Paper>
+
+        <Group justify="flex-end">
+          <Button type="submit" leftSection={<IconDeviceFloppy size={20} />}>
+            Registrar Orden
+          </Button>
+        </Group>
+      </form>
+    </Paper>
+  );
+}
