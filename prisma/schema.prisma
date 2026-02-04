@@ -12,6 +12,7 @@ enum OrderStatus {
   PICKED_UP
   RETURNED
   CANCELLED
+  RETURNED_WITH_ISSUES
 }
 
 enum ProductType {
@@ -21,29 +22,35 @@ enum ProductType {
 }
 
 model Product {
-  id    String      @id @default(cuid())
+  id    String      @id @default(uuid())
   slug  String      @unique
   name  String
   type  ProductType
   stock Int
-  price Decimal
+  price Int
 
   orderItems OrderItem[]
 }
 
 model Customer {
-  id      String  @id @default(cuid())
+  id      String  @id @default(uuid())
   name    String
   contact String
   orders  Order[]
 }
 
 model Order {
-  id         String      @id @default(cuid())
+  id         String      @id @default(uuid())
   pickupDate DateTime
   returnDate DateTime
   status     OrderStatus @default(RESERVED)
-  totalPrice Decimal
+
+  totalPrice Int
+  lateFee    Int @default(0)
+  damageFee  Int @default(0)
+  totalPaid  Int @default(0)
+
+  notes String?
 
   customerId String
   customer   Customer    @relation(fields: [customerId], references: [id])
@@ -53,9 +60,9 @@ model Order {
 }
 
 model OrderItem {
-  id            String  @id @default(cuid())
+  id            String @id @default(uuid())
   quantity      Int
-  priceAtMoment Decimal
+  priceAtMoment Int
 
   orderId String
   order   Order  @relation(fields: [orderId], references: [id])
