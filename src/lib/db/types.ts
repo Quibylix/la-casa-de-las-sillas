@@ -1,1 +1,1 @@
-export { ProductType } from "@/generated/prisma/client";
+export { ProductType, OrderStatus } from "@/generated/prisma/client";
