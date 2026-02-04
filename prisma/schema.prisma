@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/lib/prisma/generated/"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum OrderStatus {
+  RESERVED
+  PICKED_UP
+  RETURNED
+  CANCELLED
+}
+
+enum ProductType {
+  CHAIR
+  TABLE
+  TABLECLOTH
+}
+
+model Product {
+  id    String      @id @default(cuid())
+  slug  String      @unique
+  name  String
+  type  ProductType
+  stock Int
+  price Decimal
+
+  orderItems OrderItem[]
+}
+
+model Customer {
+  id      String  @id @default(cuid())
+  name    String
+  contact String
+  orders  Order[]
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  pickupDate DateTime
+  returnDate DateTime
+  status     OrderStatus @default(RESERVED)
+  totalPrice Decimal
+
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  items      OrderItem[]
+
+  createdAt DateTime @default(now())
+}
+
+model OrderItem {
+  id            String  @id @default(cuid())
+  quantity      Int
+  priceAtMoment Decimal
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id])
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+}
