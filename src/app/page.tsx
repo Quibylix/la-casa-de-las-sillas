@@ -1,5 +1,4 @@
-import { OrderForm } from "@/features/orders/components/order-form.component";
-import { Container, Title } from "@mantine/core";
+import { Container, Title, Stack } from "@mantine/core";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 
@@ -11,9 +10,10 @@ export default async function Home() {
   }
 
   return (
-    <Container>
-      <Title>La Casa de las Sillas</Title>
-      <OrderForm />
+    <Container size="md" py="xl">
+      <Stack gap="xl" align="center" mt="xl">
+        <Title order={1}>La Casa de las Sillas</Title>
+      </Stack>
     </Container>
   );
 }
