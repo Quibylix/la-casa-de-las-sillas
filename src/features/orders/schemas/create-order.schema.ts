@@ -1,13 +1,18 @@
 import { z } from "zod";
 
 export const createOrderSchema = z.object({
-  clientName: z.string().min(2, "El nombre debe tener al menos 2 letras"),
-  contact: z.string().optional(),
-  pickupDate: z.date("La fecha es obligatoria"),
-  daysRented: z.int().min(1, "Mínimo 1 día de renta"),
-  chairs: z.int().min(0),
-  tables: z.int().min(0),
-  tablecloths: z.int().min(0),
+  clientName: z.string().min(2, "Nombre requerido"),
+  contact: z.string().min(5, "Contacto requerido"),
+  pickupDate: z.date(),
+  daysRented: z.number().min(1, "Mínimo 1 día"),
+  chairs: z.number().min(0),
+  tables: z.number().min(0),
+  tablecloths: z.number().min(0),
+});
+
+export const CreateOrderResponseSchema = z.object({
+  id: z.string(),
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type CreateOrderResponse = z.infer<typeof CreateOrderResponseSchema>;
