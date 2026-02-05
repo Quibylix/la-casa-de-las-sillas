@@ -5,7 +5,7 @@ import { CustomerSearchResponse } from "../schemas/search.schema";
 export const searchCustomersService = (query: string) => {
   return ResultAsync.fromThrowable(
     async (): Promise<CustomerSearchResponse> => {
-      if (!query || query.length < 2) return [];
+      if (!query || query.length < 2) return { data: [] };
 
       const customers = await db.customer.findMany({
         where: {
@@ -15,11 +15,13 @@ export const searchCustomersService = (query: string) => {
         orderBy: { orders: { _count: "desc" } },
       });
 
-      return customers.map((c) => ({
-        id: c.id,
-        name: c.name,
-        contact: c.contact,
-      }));
+      return {
+        data: customers.map((c) => ({
+          id: c.id,
+          name: c.name,
+          contact: c.contact,
+        })),
+      };
     },
     (error) =>
       error instanceof Error ? error.message : "Error al buscar clientes",

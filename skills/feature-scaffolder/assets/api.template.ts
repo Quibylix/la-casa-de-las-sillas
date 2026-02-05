@@ -1,11 +1,11 @@
-import { createTypedJsonRoute, typedJsonResponse, RouteConfig } from "@/lib/api";
+import { createStandardRoute, typedJsonResponse, RouteConfig } from "@/lib/api";
 import { getServerSession } from "next-auth";
 import { {{name}}Service } from "@/features/{{group}}/services/{{kebab}}.service";
 import { {{Name}}InputSchema, {{Name}}Response } from "@/features/{{group}}/schemas/{{kebab}}.schema";
 
 type {{Name}}Config = RouteConfig<{{Name}}Response>;
 
-export const POST = createTypedJsonRoute<{{Name}}Config>(async (req) => {
+export const POST = createStandardRoute<{{Name}}Config>(async (req) => {
   const session = await getServerSession();
   if (!session) return typedJsonResponse({ error: "Unauthorized" }, 401);
 

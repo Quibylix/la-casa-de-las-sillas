@@ -34,10 +34,7 @@ import dayjs from "dayjs";
 import { ResultAsync, ok, err } from "neverthrow";
 import { ApiResponse } from "@/lib/api";
 import { notifications } from "@mantine/notifications";
-import {
-  CustomerSearchResponse,
-  CustomerSearchResponseSchema,
-} from "@/features/customers/schemas/search.schema";
+import { searchCustomersApi } from "@/features/customers/api/search.api";
 import { CreateOrderResponse } from "../schemas/create-order.schema";
 import { UpdateOrderResponse } from "../schemas/update-order.schema";
 import { useRouter } from "next/navigation";
@@ -104,30 +101,16 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
         }
 
         clientNamesTimerRef.current = setTimeout(async () => {
-          const result = await ResultAsync.fromThrowable(async () => {
-            const res = await fetch(
-              `/api/customers/search?q=${encodeURIComponent(values.clientName)}`,
-            );
-            return (await res.json()) as ApiResponse<CustomerSearchResponse>;
-          })();
+          const result = await searchCustomersApi({ q: values.clientName });
 
-          if (result.isErr() || result.value.error || !result.value.data) {
-            setClientNameOptions(new Map());
-            return;
-          }
-
-          const validation = CustomerSearchResponseSchema.safeParse(
-            result.value.data,
-          );
-          if (!validation.success) {
-            console.error("Schema validation failed:", validation.error);
+          if (result.isErr()) {
             setClientNameOptions(new Map());
             return;
           }
 
           setClientNameOptions(
             new Map(
-              validation.data.map((customer) => [
+              result.value.map((customer) => [
                 customer.id,
                 {
                   name: customer.name,

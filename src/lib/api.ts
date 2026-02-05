@@ -56,3 +56,21 @@ export function createTypedJsonRoute<
     );
   };
 }
+
+/**
+ * NEW STANDARD: Creates a Next.js API Route Handler that does NOT wrap the response.
+ * Use this with the new Client Bridge architecture where the service already returns { data } | { error }.
+ */
+export function createStandardRoute<
+  C extends RouteConfig<ValidResponse, unknown>,
+>(cb: RouteCallback<C>) {
+  return async (
+    req: NextRequest,
+    context: C extends RouteConfig<ValidResponse, infer U> ? U : never,
+  ) => {
+    const result = await cb(req, context);
+    return NextResponse.json(result.data, {
+      status: result.statusCode ?? 200,
+    });
+  };
+}

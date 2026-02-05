@@ -19,7 +19,7 @@ This project uses **Services** for logic, **API Routes** as thin wrappers, and *
     - Performs the `fetch`.
     - Validates the response with `ResponseSchema`.
     - Returns a `ResultAsync`.
-5. **✅ Typed Routes**: Use `createTypedJsonRoute` with a `RouteConfig` type in the `route.ts`.
+5. **✅ Typed Routes**: Use `createStandardRoute` with a `RouteConfig` type in the `route.ts`.
 
 ## Example Structure
 
