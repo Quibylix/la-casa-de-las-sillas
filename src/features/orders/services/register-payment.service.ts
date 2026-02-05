@@ -10,12 +10,19 @@ export const registerPaymentService = (data: RegisterPaymentInput) => {
     async (): Promise<RegisterPaymentResponse> => {
       const order = await db.order.findUnique({
         where: { id: data.orderId },
-        select: { totalPaid: true, totalPrice: true },
+        select: {
+          totalPaid: true,
+          totalPrice: true,
+          lateFee: true,
+          damageFee: true,
+        },
       });
 
       if (!order) throw new Error("Orden no encontrada");
 
-      if (order.totalPaid + data.amount > order.totalPrice) {
+      const finalTotal = order.totalPrice + order.lateFee + order.damageFee;
+
+      if (order.totalPaid + data.amount > finalTotal) {
         throw new Error("El pago excede el total de la orden");
       }
 
