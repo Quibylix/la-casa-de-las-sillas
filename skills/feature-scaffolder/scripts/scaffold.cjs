@@ -7,15 +7,15 @@ const moduleName = args.filter(arg => !arg.startsWith('--'))[1];
 const flags = args.filter(arg => arg.startsWith('--'));
 
 if (!featureGroup) {
-  console.error("Usage: node scaffold.cjs <feature-group> [module-name] [--api] [--component] [--schema]");
-  console.error("Example: node scaffold.cjs auth login --api --component");
+  console.error("Usage: node scaffold.cjs <feature-group> [module-name] [--api] [--component] [--schema] [--service]");
+  console.error("Example: node scaffold.cjs auth login --api --component --service");
   process.exit(1);
 }
 
 const finalModuleName = moduleName || null;
 
 const featureDir = path.join(process.cwd(), 'src', 'features', featureGroup);
-const folders = ['components', 'schemas', 'utils', 'constants'];
+const folders = ['components', 'schemas', 'utils', 'constants', 'services'];
 
 folders.forEach(folder => {
   fs.mkdirSync(path.join(featureDir, folder), { recursive: true });
@@ -57,5 +57,8 @@ if (noFlags || flags.includes('--component')) {
 if (noFlags || flags.includes('--schema')) {
   createFile('schema.template.ts', path.join(featureDir, 'schemas', `${finalModuleName}.schema.ts`));
 }
+if (noFlags || flags.includes('--service')) {
+  createFile('service.template.ts', path.join(featureDir, 'services', `${finalModuleName}.service.ts`));
+}
 
-console.log(`\n✅ Module '${finalModuleName}' updated in '${featureGroup}' (using API routes)`);
+console.log(`\n✅ Module '${finalModuleName}' updated in '${featureGroup}' (API + Service)`);

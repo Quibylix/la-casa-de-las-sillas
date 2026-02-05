@@ -5,7 +5,7 @@ description: Scaffolds a new feature directory structure following project conve
 
 # Feature Scaffolder
 
-Organize code into feature groups and scaffold specific modules using flags. This project uses API routes instead of Server Actions.
+Organize code into feature groups and scaffold specific modules using flags. Supports API Routes and Services.
 
 ## Workflow
 
@@ -22,21 +22,20 @@ node skills/feature-scaffolder/scripts/scaffold.cjs [feature-group]
 
 ### Add a Module with specific files
 ```bash
-node skills/feature-scaffolder/scripts/scaffold.cjs [feature-group] [module-name] --api --component --schema
+node skills/feature-scaffolder/scripts/scaffold.cjs [feature-group] [module-name] --api --component --schema --service
 ```
-*Note: If no flags are provided, it defaults to creating all three.*
+*Note: If no flags are provided, it defaults to creating all.*
 
 ## Structure Created
 
 - `src/app/api/[feature-group]/[module-name]/route.ts`
+- `src/features/[feature-group]/services/[module-name].service.ts`
 - `src/features/[feature-group]/components/[module-name].tsx`
 - `src/features/[feature-group]/schemas/[module-name].schema.ts`
-- `src/features/[feature-group]/utils/`
-- `src/features/[feature-group]/constants/`
 
 ## Conventions
 - **API First**: Use API Route Handlers in `src/app/api/`.
+- **Services**: Business logic belongs in `services/` using `neverthrow`.
+- **NO any**: Strict typing only.
 - **Money**: Always use `Int` (cents).
-- **UI**: Use Mantine v8 dotless components.
-- **Validation**: Use Zod schemas.
 - **Props**: Keep component props minimal and flat.

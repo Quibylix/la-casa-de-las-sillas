@@ -1,23 +1,24 @@
-import { NextResponse } from "next/server";
+import { createTypedJsonRoute, typedJsonResponse, RouteConfig } from "@/lib/api";
 import { getServerSession } from "next-auth";
-import { db } from "@/lib/db";
-import { {{Name}}Schema } from "@/features/{{group}}/schemas/{{kebab}}.schema";
+import { {{name}}Service } from "@/features/{{group}}/services/{{kebab}}.service";
+import { {{Name}}Schema, {{Name}}ResponseSchema } from "@/features/{{group}}/schemas/{{kebab}}.schema";
+import { z } from "zod";
 
-export async function POST(req: Request) {
-  try {
-    const session = await getServerSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+type {{Name}}Config = RouteConfig<z.infer<typeof {{Name}}ResponseSchema>>;
 
-    const body = await req.json();
-    const data = {{Name}}Schema.parse(body);
+export const POST = createTypedJsonRoute<{{Name}}Config>(async (req) => {
+  const session = await getServerSession();
+  if (!session) return typedJsonResponse({ error: "Unauthorized" }, 401);
 
-    // Implement logic here
-    
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("API Error [{{group}}/{{kebab}}]:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  const body = await req.json();
+  const validation = {{Name}}Schema.safeParse(body);
+  if (!validation.success) return typedJsonResponse({ error: "Invalid request data" }, 400);
+
+  const result = await {{name}}Service(validation.data);
+
+  if (result.isErr()) {
+    return typedJsonResponse({ error: result.error }, 500);
   }
-}
+
+  return typedJsonResponse(result.value);
+});
