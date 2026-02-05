@@ -29,6 +29,11 @@ export function calculateTotal({
     rTables--;
   }
 
+  while (rChairs >= 3) {
+    total += PRICES.COMBO_THREE_CHAIRS;
+    rChairs -= 3;
+  }
+
   total += rChairs * PRICES.CHAIR;
   total += rTables * PRICES.TABLE;
   total += rTablecloths * PRICES.TABLECLOTH;
