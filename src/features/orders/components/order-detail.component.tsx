@@ -26,6 +26,7 @@ import {
   IconReceipt,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { OrderActions } from "./order-actions.component";
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   [OrderStatus.RESERVED]: "Reservado",
@@ -60,9 +61,12 @@ export function OrderDetailView({ order }: Props) {
             Volver a la lista
           </Button>
         </Link>
-        <Badge size="xl" color={STATUS_COLORS[order.status]}>
-          {STATUS_LABELS[order.status]}
-        </Badge>
+        <Group gap="xs">
+          <OrderActions orderId={order.id} currentStatus={order.status} />
+          <Badge size="xl" color={STATUS_COLORS[order.status]}>
+            {STATUS_LABELS[order.status]}
+          </Badge>
+        </Group>
       </Group>
 
       <Grid gutter="md">
