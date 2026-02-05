@@ -46,7 +46,7 @@ export async function createOrderAction(values: CreateOrderInput) {
 
   async function orderTransactionCallback(tx: TransactionClient) {
     let customer = await tx.customer.findFirst({
-      where: { name: data.clientName },
+      where: { name: data.clientName, contact: data.contact },
     });
 
     if (!customer) {
