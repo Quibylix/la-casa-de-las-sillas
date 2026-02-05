@@ -4,6 +4,7 @@ import {
   RegisterPaymentInput,
   RegisterPaymentResponse,
 } from "../schemas/register-payment.schema";
+import { OrderStatus } from "@/lib/db/types";
 
 export const registerPaymentService = (data: RegisterPaymentInput) => {
   return ResultAsync.fromThrowable(
@@ -15,10 +16,17 @@ export const registerPaymentService = (data: RegisterPaymentInput) => {
           totalPrice: true,
           lateFee: true,
           damageFee: true,
+          status: true,
         },
       });
 
       if (!order) throw new Error("Orden no encontrada");
+
+      if (order.status === OrderStatus.RETURNED) {
+        throw new Error(
+          "No se pueden registrar pagos en una orden ya devuelta.",
+        );
+      }
 
       const finalTotal = order.totalPrice + order.lateFee + order.damageFee;
 

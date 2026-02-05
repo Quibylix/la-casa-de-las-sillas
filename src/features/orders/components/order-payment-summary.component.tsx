@@ -111,14 +111,16 @@ export function OrderPaymentSummary({
             </Text>
           </Group>
 
-          <Button
-            fullWidth
-            leftSection={<IconCash size={18} />}
-            color="green"
-            onClick={paymentModalHandlers.open}
-          >
-            Registrar Pago
-          </Button>
+          {!isReturned && (
+            <Button
+              fullWidth
+              leftSection={<IconCash size={18} />}
+              color="green"
+              onClick={paymentModalHandlers.open}
+            >
+              Registrar Pago
+            </Button>
+          )}
         </Stack>
       </Card>
 
