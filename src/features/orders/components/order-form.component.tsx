@@ -24,11 +24,13 @@ import {
   IconCalculator,
   IconDeviceFloppy,
   IconCalendarEvent,
+  IconCheck,
 } from "@tabler/icons-react";
 import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
 import dayjs from "dayjs";
 import { ResultAsync } from "neverthrow";
 import { ApiResponse } from "@/lib/api";
+import { notifications } from "@mantine/notifications";
 import {
   CustomerSearchResponse,
   CustomerSearchResponseSchema,
@@ -155,6 +157,12 @@ export function OrderForm() {
         setIsPending(false);
         return;
       }
+      notifications.show({
+        title: "Orden Registrada",
+        message: `La orden para ${values.clientName} ha sido creada con éxito.`,
+        color: "green",
+        icon: <IconCheck size={18} />,
+      });
       form.reset();
     }
 
