@@ -40,6 +40,7 @@ _Note: If no flags are provided, it defaults to creating all._
 
 - **API First**: Use API Route Handlers in `src/app/api/`.
 - **Services**: Business logic belongs in `services/` using `neverthrow`.
+- **RSC First**: Components are scaffolded as Server Components. Add `"use client"` only when interactivity is needed.
 - **NO any**: Strict typing only.
 - **Money**: Always use `Int` (cents).
 - **Props**: Keep component props minimal and flat.

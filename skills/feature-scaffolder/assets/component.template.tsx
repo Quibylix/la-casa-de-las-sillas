@@ -1,22 +1,14 @@
-"use client";
+import { Box, Title, Text } from "@mantine/core";
 
-import { Box, Button, Title } from "@mantine/core";
-import { useForm } from "@mantine/form";
+type Props = {
+  // Add props here
+};
 
-export function {{Name}}() {
-  const form = useForm({
-    initialValues: {
-      // Add initial values here
-    },
-  });
-
+export function {{Name}}({}: Props) {
   return (
     <Box>
       <Title order={2}>{{Name}}</Title>
-      <form onSubmit={form.onSubmit((values) => console.log(values))}>
-        {/* Add form inputs here */}
-        <Button type="submit" mt="md">Submit</Button>
-      </form>
+      <Text>Component content here</Text>
     </Box>
   );
 }
