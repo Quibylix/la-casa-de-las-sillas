@@ -1,33 +1,43 @@
-"use client";
+import {
+  Table,
+  TableTr,
+  TableTd,
+  TableThead,
+  TableTbody,
+  TableTh,
+  Badge,
+  Text,
+} from "@mantine/core";
+import { OrderStatus } from "@/lib/db/types";
+import { OrderListItem } from "../schemas/list-orders.schema";
 
-import { Table, TableTr, TableTd, TableThead, TableTbody, TableTh, Badge, Text } from "@mantine/core";
-import { Order, Customer, OrderItem, Product } from "@/generated/prisma/client";
-
-type OrderWithDetails = Order & {
-  customer: Customer;
-  items: (OrderItem & { product: Product })[];
+type Props = {
+  orders: OrderListItem[];
 };
-
-interface Props {
-  orders: OrderWithDetails[];
-}
 
 export function ListOrders({ orders }: Props) {
   const rows = orders.map((order) => (
     <TableTr key={order.id}>
       <TableTd>
         <Text fw={500}>{order.customer.name}</Text>
-        <Text size="xs" c="dimmed">{order.customer.contact}</Text>
+        <Text size="xs" c="dimmed">
+          {order.customer.contact}
+        </Text>
       </TableTd>
       <TableTd>
-        {new Date(order.pickupDate).toLocaleDateString()} - {new Date(order.returnDate).toLocaleDateString()}
+        {new Date(order.pickupDate).toLocaleDateString()} -{" "}
+        {new Date(order.returnDate).toLocaleDateString()}
       </TableTd>
       <TableTd>
-        <Badge 
+        <Badge
           color={
-            order.status === 'RESERVED' ? 'blue' : 
-            order.status === 'PICKED_UP' ? 'yellow' : 
-            order.status === 'RETURNED' ? 'green' : 'gray'
+            order.status === OrderStatus.RESERVED
+              ? "blue"
+              : order.status === OrderStatus.PICKED_UP
+                ? "yellow"
+                : order.status === OrderStatus.RETURNED
+                  ? "green"
+                  : "gray"
           }
         >
           {order.status}
