@@ -57,6 +57,17 @@ State flow: `RESERVED` -> `PICKED_UP` -> `RETURNED` | `RETURNED_WITH_ISSUES` | `
 - For forms, use `@mantine/form` integrated with `zod` schemas.
 - Success/Error notifications should use `@mantine/notifications`.
 
+## 🛠 Available Skills
+
+The project uses specialized skills to enforce patterns and automate tasks:
+
+- **api-route-enforcer**: Enforces the use of API Route Handlers, Services, and `neverthrow` with standardized responses. Requires Zod-validated client-side bridges to avoid `as` type casting.
+- **feature-scaffolder**: Scaffolds new feature structures (components, schemas, services, api) following project conventions.
+- **mantine-next-fixer**: Enforces using dotless Mantine components (e.g., `TableTr`) to avoid RSC/hydration issues and ensures valid HTML.
+- **minimal-props-enforcer**: Ensures Client Components receive only strictly required props, decoupled from database schemas.
+- **lib-enforcer**: Controls the use of `src/lib` for shared core infrastructure only.
+- **git-commit-helper**: Assists in generating conventional commits based on project style.
+
 ## 🚀 Common Commands
 
 - `pnpm prisma generate`: Generate the client.

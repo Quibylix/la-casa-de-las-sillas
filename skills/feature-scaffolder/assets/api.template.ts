@@ -1,17 +1,16 @@
 import { createTypedJsonRoute, typedJsonResponse, RouteConfig } from "@/lib/api";
 import { getServerSession } from "next-auth";
 import { {{name}}Service } from "@/features/{{group}}/services/{{kebab}}.service";
-import { {{Name}}Schema, {{Name}}ResponseSchema } from "@/features/{{group}}/schemas/{{kebab}}.schema";
-import { z } from "zod";
+import { {{Name}}InputSchema, {{Name}}Response } from "@/features/{{group}}/schemas/{{kebab}}.schema";
 
-type {{Name}}Config = RouteConfig<z.infer<typeof {{Name}}ResponseSchema>>;
+type {{Name}}Config = RouteConfig<{{Name}}Response>;
 
 export const POST = createTypedJsonRoute<{{Name}}Config>(async (req) => {
   const session = await getServerSession();
   if (!session) return typedJsonResponse({ error: "Unauthorized" }, 401);
 
   const body = await req.json();
-  const validation = {{Name}}Schema.safeParse(body);
+  const validation = {{Name}}InputSchema.safeParse(body);
   if (!validation.success) return typedJsonResponse({ error: "Invalid request data" }, 400);
 
   const result = await {{name}}Service(validation.data);

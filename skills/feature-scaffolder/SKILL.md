@@ -32,6 +32,7 @@ _Note: If no flags are provided, it defaults to creating all._
 ## Structure Created
 
 - `src/app/api/[feature-group]/[module-name]/route.ts`
+- `src/features/[feature-group]/api/[module-name].api.ts`
 - `src/features/[feature-group]/services/[module-name].service.ts`
 - `src/features/[feature-group]/components/[module-name].tsx`
 - `src/features/[feature-group]/schemas/[module-name].schema.ts`
@@ -39,7 +40,9 @@ _Note: If no flags are provided, it defaults to creating all._
 ## Conventions
 
 - **API First**: Use API Route Handlers in `src/app/api/`.
+- **Client Bridges**: Use `src/features/[feature]/api/` for Zod-validated fetch functions. Avoid `as` casting.
 - **Services**: Business logic belongs in `services/` using `neverthrow`.
+- **Dual Schema**: Use `InputSchema` for bodies and `ResponseSchema` for the full `{data} | {error}` envelope.
 - **RSC First**: Components are scaffolded as Server Components. Add `"use client"` only when interactivity is needed.
 - **NO any**: Strict typing only.
 - **Money**: Always use `Int` (cents).

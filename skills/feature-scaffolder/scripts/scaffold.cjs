@@ -19,7 +19,7 @@ if (!featureGroup) {
 const finalModuleName = moduleName || null;
 
 const featureDir = path.join(process.cwd(), "src", "features", featureGroup);
-const folders = ["components", "schemas", "utils", "constants", "services"];
+const folders = ["components", "schemas", "utils", "constants", "services", "api"];
 
 folders.forEach((folder) => {
   fs.mkdirSync(path.join(featureDir, folder), { recursive: true });
@@ -80,6 +80,10 @@ if (noFlags || flags.includes("--api")) {
       finalModuleName,
       "route.ts",
     ),
+  );
+  createFile(
+    "api-bridge.template.ts",
+    path.join(featureDir, "api", `${finalModuleName}.api.ts`),
   );
 }
 if (noFlags || flags.includes("--component")) {
