@@ -181,6 +181,9 @@ export function OrderDetailView({ order }: Props) {
               lateFee={order.lateFee}
               damageFee={order.damageFee}
               totalPaid={order.totalPaid}
+              returnDate={order.returnDate}
+              status={order.status}
+              items={order.items}
             />
           </Stack>
         </GridCol>
