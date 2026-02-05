@@ -9,6 +9,7 @@ import {
   Text,
   ActionIcon,
   Tooltip,
+  TableScrollContainer,
 } from "@mantine/core";
 import { OrderStatus } from "@/lib/db/types";
 import { OrderListItem } from "../schemas/list-orders.schema";
@@ -69,17 +70,19 @@ export function ListOrders({ orders }: Props) {
   ));
 
   return (
-    <Table striped highlightOnHover verticalSpacing="sm">
-      <TableThead>
-        <TableTr>
-          <TableTh>Cliente</TableTh>
-          <TableTh>Fechas</TableTh>
-          <TableTh>Estado</TableTh>
-          <TableTh>Total</TableTh>
-          <TableTh>Acciones</TableTh>
-        </TableTr>
-      </TableThead>
-      <TableTbody>{rows}</TableTbody>
-    </Table>
+    <TableScrollContainer minWidth={700}>
+      <Table striped highlightOnHover verticalSpacing="sm">
+        <TableThead>
+          <TableTr>
+            <TableTh>Cliente</TableTh>
+            <TableTh>Fechas</TableTh>
+            <TableTh>Estado</TableTh>
+            <TableTh>Total</TableTh>
+            <TableTh>Acciones</TableTh>
+          </TableTr>
+        </TableThead>
+        <TableTbody>{rows}</TableTbody>
+      </Table>
+    </TableScrollContainer>
   );
 }
