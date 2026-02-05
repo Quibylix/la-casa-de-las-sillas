@@ -9,6 +9,7 @@ import {
   ColorSchemeScript,
 } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
+import { AppLayout } from "@/components/layout/app-shell";
 
 export const metadata: Metadata = {
   title: "La Casa de las Sillas",
@@ -28,7 +29,7 @@ export default function RootLayout({
       <body>
         <MantineProvider>
           <Notifications />
-          {children}
+          <AppLayout>{children}</AppLayout>
         </MantineProvider>
       </body>
     </html>
