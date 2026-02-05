@@ -40,6 +40,7 @@ import {
   CreateOrderResponse,
   CreateOrderResponseSchema,
 } from "../schemas/create-order.schema";
+import { useRouter } from "next/navigation";
 
 export type OrderFormValues = {
   id: string;
@@ -56,6 +57,7 @@ export type OrderFormValues = {
 export function OrderForm() {
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
 
   const DEBOUNCE_DELAY = 500;
   const [clientOptions, setClientNameOptions] = useState<
@@ -167,6 +169,7 @@ export function OrderForm() {
         icon: <IconCheck size={18} />,
       });
       form.reset();
+      router.push(`/orders/${validation.data.id}`);
     }
 
     setIsPending(false);
