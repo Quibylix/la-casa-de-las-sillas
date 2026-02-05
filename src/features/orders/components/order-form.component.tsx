@@ -28,8 +28,15 @@ import {
 import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
 import dayjs from "dayjs";
 import { ResultAsync } from "neverthrow";
-import { createOrderAction } from "../actions/create-order.action";
-import { searchCustomersAction } from "../actions/search-customers.action";
+import { ApiResponse } from "@/lib/api";
+import { 
+  CustomerSearchResponse, 
+  CustomerSearchResponseSchema 
+} from "@/features/customers/schemas/search.schema";
+import { 
+  CreateOrderResponse, 
+  CreateOrderResponseSchema 
+} from "../schemas/create-order.schema";
 
 export type OrderFormValues = {
   id: string;
@@ -75,18 +82,28 @@ export function OrderForm() {
         }
 
         clientNamesTimerRef.current = setTimeout(async () => {
-          const result = await ResultAsync.fromThrowable(() =>
-            searchCustomersAction(values.clientName),
-          )();
+          const result = await ResultAsync.fromThrowable(async () => {
+            const res = await fetch(
+              `/api/customers/search?q=${encodeURIComponent(values.clientName)}`,
+            );
+            return (await res.json()) as ApiResponse<CustomerSearchResponse>;
+          })();
 
-          if (result.isErr() || "error" in result.value) {
+          if (result.isErr() || result.value.error || !result.value.data) {
+            setClientNameOptions(new Map());
+            return;
+          }
+
+          const validation = CustomerSearchResponseSchema.safeParse(result.value.data);
+          if (!validation.success) {
+            console.error("Schema validation failed:", validation.error);
             setClientNameOptions(new Map());
             return;
           }
 
           setClientNameOptions(
             new Map(
-              result.value.data.map((customer) => [
+              validation.data.map((customer) => [
                 customer.id,
                 {
                   name: customer.name,
@@ -106,9 +123,14 @@ export function OrderForm() {
     setIsPending(true);
     setError(null);
 
-    const createOrderResult = await ResultAsync.fromThrowable(() =>
-      createOrderAction(values),
-    )();
+    const createOrderResult = await ResultAsync.fromThrowable(async () => {
+      const res = await fetch("/api/orders/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      return (await res.json()) as ApiResponse<CreateOrderResponse>;
+    })();
 
     if (createOrderResult.isErr()) {
       setError("Error interno al crear la orden.");
@@ -123,7 +145,17 @@ export function OrderForm() {
       return;
     }
 
-    form.reset();
+    if (result.data) {
+      const validation = CreateOrderResponseSchema.safeParse(result.data);
+      if (!validation.success) {
+        console.error("Schema validation failed:", validation.error);
+        setError("Error en la respuesta del servidor.");
+        setIsPending(false);
+        return;
+      }
+      form.reset();
+    }
+    
     setIsPending(false);
   };
 
