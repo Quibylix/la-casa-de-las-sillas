@@ -8,6 +8,7 @@ export const createOrderSchema = z.object({
   chairs: z.number().min(0),
   tables: z.number().min(0),
   tablecloths: z.number().min(0),
+  notes: z.string().optional(),
 });
 
 export const CreateOrderResponseSchema = z.object({

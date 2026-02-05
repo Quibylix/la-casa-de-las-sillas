@@ -16,6 +16,7 @@ import {
   Alert,
   Divider,
   Autocomplete,
+  Textarea,
 } from "@mantine/core";
 import { PRICES } from "@/features/orders/constants/prices.constant";
 import { DatePickerInput } from "@mantine/dates";
@@ -49,6 +50,7 @@ export type OrderFormValues = {
   chairs: number;
   tables: number;
   tablecloths: number;
+  notes: string;
 };
 
 export function OrderForm() {
@@ -71,6 +73,7 @@ export function OrderForm() {
       chairs: 0,
       tables: 0,
       tablecloths: 0,
+      notes: "",
     },
     validate: {
       clientName: (val) => (val.length < 2 ? "Nombre requerido" : null),
@@ -294,6 +297,14 @@ export function OrderForm() {
             {...form.getInputProps("tablecloths")}
           />
         </SimpleGrid>
+
+        <Textarea
+          label="Notas"
+          placeholder="Información adicional sobre la orden"
+          mb="xl"
+          rows={3}
+          {...form.getInputProps("notes")}
+        />
 
         <Paper bg="gray.1" p="sm" radius="md" mb="lg">
           <Group justify="space-between">

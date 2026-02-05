@@ -47,6 +47,7 @@ export const createOrderService = (data: CreateOrderInput) => {
             totalPrice: totalInCents,
             customerId: customer.id,
             status: OrderStatus.RESERVED,
+            notes: data.notes,
             items: {
               create: [
                 ...(data.chairs > 0
