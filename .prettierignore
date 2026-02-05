@@ -1,0 +1,10 @@
+.next/
+out/
+build/
+node_modules/
+public/
+src/generated/
+*.db
+*.skill
+.gemini/
+skills/
