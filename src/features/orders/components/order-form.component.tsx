@@ -17,6 +17,8 @@ import {
   Divider,
   Autocomplete,
   Textarea,
+  Modal,
+  Stack,
 } from "@mantine/core";
 import { PRICES } from "@/features/orders/constants/prices.constant";
 import { DatePickerInput } from "@mantine/dates";
@@ -29,17 +31,15 @@ import {
 } from "@tabler/icons-react";
 import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
 import dayjs from "dayjs";
-import { ResultAsync } from "neverthrow";
+import { ResultAsync, ok, err } from "neverthrow";
 import { ApiResponse } from "@/lib/api";
 import { notifications } from "@mantine/notifications";
 import {
   CustomerSearchResponse,
   CustomerSearchResponseSchema,
 } from "@/features/customers/schemas/search.schema";
-import {
-  CreateOrderResponse,
-  CreateOrderResponseSchema,
-} from "../schemas/create-order.schema";
+import { CreateOrderResponse } from "../schemas/create-order.schema";
+import { UpdateOrderResponse } from "../schemas/update-order.schema";
 import { useRouter } from "next/navigation";
 
 export type OrderFormValues = {
@@ -54,9 +54,24 @@ export type OrderFormValues = {
   notes: string;
 };
 
-export function OrderForm() {
+type Props =
+  | {
+      isEditing: true;
+      initialValues: OrderFormValues;
+    }
+  | {
+      isEditing?: false;
+    };
+
+export function OrderForm({ isEditing = false, ...props }: Props) {
+  const initialValues = "initialValues" in props ? props.initialValues : null;
+
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmationData, setConfirmationData] = useState<{
+    message: string;
+    values: OrderFormValues;
+  } | null>(null);
   const router = useRouter();
 
   const DEBOUNCE_DELAY = 500;
@@ -66,7 +81,7 @@ export function OrderForm() {
   const clientNamesTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const form = useForm<OrderFormValues>({
-    initialValues: {
+    initialValues: initialValues ?? {
       id: "",
       clientName: "",
       contact: "",
@@ -128,49 +143,65 @@ export function OrderForm() {
 
   const estimatedTotal = calculateTotal(form.values);
 
-  const handleSubmit = async (values: OrderFormValues) => {
+  const handleSubmit = async (values: OrderFormValues, forceAdjust = false) => {
     setIsPending(true);
     setError(null);
 
-    const createOrderResult = await ResultAsync.fromThrowable(async () => {
-      const res = await fetch("/api/orders/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
-      return (await res.json()) as ApiResponse<CreateOrderResponse>;
-    })();
+    const result = await ResultAsync.fromThrowable(
+      async () => {
+        const endpoint = isEditing
+          ? "/api/orders/update-order"
+          : "/api/orders/create-order";
 
-    if (createOrderResult.isErr()) {
-      setError("Error interno al crear la orden.");
-      setIsPending(false);
-      return;
-    }
+        const method = isEditing ? "PUT" : "POST";
 
-    const result = createOrderResult.value;
-    if (result.error) {
-      setError(result.error);
-      setIsPending(false);
-      return;
-    }
+        const res = await fetch(endpoint, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...values, forceAdjustPaid: forceAdjust }),
+        });
 
-    if (result.data) {
-      const validation = CreateOrderResponseSchema.safeParse(result.data);
-      if (!validation.success) {
-        console.error("Schema validation failed:", validation.error);
-        setError("Error en la respuesta del servidor.");
-        setIsPending(false);
-        return;
-      }
-      notifications.show({
-        title: "Orden Registrada",
-        message: `La orden para ${values.clientName} ha sido creada con éxito.`,
-        color: "green",
-        icon: <IconCheck size={18} />,
-      });
-      form.reset();
-      router.push(`/orders/${validation.data.id}`);
-    }
+        return (await res.json()) as ApiResponse<
+          CreateOrderResponse | UpdateOrderResponse
+        >;
+      },
+      (e) => (e instanceof Error ? e.message : "Error de red"),
+    )().andThen((res) => (res.error ? err(res.error) : ok(res.data)));
+
+    result.match(
+      (data) => {
+        if (isEditing) {
+          const updateData = data as UpdateOrderResponse;
+          if (updateData.needsConfirmation && updateData.message) {
+            setConfirmationData({ message: updateData.message, values });
+            setIsPending(false);
+            return;
+          }
+
+          notifications.show({
+            title: "Orden Actualizada",
+            message: "Los cambios han sido guardados correctamente.",
+            color: "green",
+            icon: <IconCheck size={18} />,
+          });
+          router.refresh();
+          setConfirmationData(null);
+        } else {
+          const createData = data as CreateOrderResponse;
+          notifications.show({
+            title: "Orden Registrada",
+            message: `La orden para ${values.clientName} ha sido creada con éxito.`,
+            color: "green",
+            icon: <IconCheck size={18} />,
+          });
+          form.reset();
+          router.push(`/orders/${createData.id}`);
+        }
+      },
+      (err) => {
+        setError(err);
+      },
+    );
 
     setIsPending(false);
   };
@@ -181,8 +212,32 @@ export function OrderForm() {
     <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
       <LoadingOverlay visible={isPending} />
 
+      <Modal
+        opened={confirmationData !== null}
+        onClose={() => setConfirmationData(null)}
+        title="Confirmar Ajuste de Pago"
+        centered
+      >
+        <Stack>
+          <Text size="sm">{confirmationData?.message}</Text>
+          <Group justify="flex-end">
+            <Button variant="subtle" onClick={() => setConfirmationData(null)}>
+              Cancelar
+            </Button>
+            <Button
+              color="orange"
+              onClick={() =>
+                confirmationData && handleSubmit(confirmationData.values, true)
+              }
+            >
+              Confirmar y Ajustar
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
       <Group justify="space-between" mb="lg">
-        <Title order={3}>Nueva Reserva</Title>
+        <Title order={3}>{isEditing ? "Editar Orden" : "Nueva Reserva"}</Title>
       </Group>
 
       {error && (
@@ -196,7 +251,7 @@ export function OrderForm() {
         </Alert>
       )}
 
-      <form onSubmit={form.onSubmit(handleSubmit)}>
+      <form onSubmit={form.onSubmit((v) => handleSubmit(v))}>
         <SimpleGrid cols={{ base: 1, sm: 2 }} mb="md">
           <Autocomplete
             label="Cliente"
@@ -318,7 +373,9 @@ export function OrderForm() {
                   Total a Cobrar:
                 </Text>
                 <Text size="xs" c="dimmed">
-                  Incluye descuentos por combo
+                  {isEditing
+                    ? "Nuevo costo por productos"
+                    : "Incluye descuentos por combo"}
                 </Text>
               </div>
             </Group>
@@ -330,7 +387,7 @@ export function OrderForm() {
 
         <Group justify="flex-end">
           <Button type="submit" leftSection={<IconDeviceFloppy size={20} />}>
-            Registrar Orden
+            {isEditing ? "Guardar Cambios" : "Registrar Orden"}
           </Button>
         </Group>
       </form>

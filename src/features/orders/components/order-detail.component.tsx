@@ -27,6 +27,9 @@ import {
 import Link from "next/link";
 import { OrderActions } from "./order-actions.component";
 import { OrderPaymentSummary } from "./order-payment-summary.component";
+import { OrderFormValues } from "./order-form.component";
+import { PRODUCTS } from "../constants/base-products.constant";
+import { EditOrderAction } from "./edit-order-action.component";
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   [OrderStatus.RESERVED]: "Reservado",
@@ -49,6 +52,29 @@ type Props = {
 };
 
 export function OrderDetailView({ order }: Props) {
+  const getQuantity = (slug: string) =>
+    order.items.find((i) => i.product.slug === slug)?.quantity || 0;
+
+  const initialValues: OrderFormValues = {
+    id: order.id,
+    clientName: order.customer.name,
+    contact: order.customer.contact,
+    pickupDate: order.pickupDate,
+    daysRented: Math.max(
+      1,
+      Math.round(
+        (order.returnDate.getTime() - order.pickupDate.getTime()) /
+          (1000 * 60 * 60 * 24),
+      ),
+    ),
+    chairs: getQuantity(PRODUCTS.CHAIR.slug),
+    tables: getQuantity(PRODUCTS.TABLE.slug),
+    tablecloths: getQuantity(PRODUCTS.TABLECLOTH.slug),
+    notes: order.notes || "",
+  };
+
+  const isReturned = order.status === OrderStatus.RETURNED;
+
   return (
     <Stack gap="lg">
       <Group justify="space-between">
@@ -62,6 +88,7 @@ export function OrderDetailView({ order }: Props) {
           </Button>
         </Link>
         <Group gap="xs">
+          {!isReturned && <EditOrderAction initialValues={initialValues} />}
           <OrderActions
             orderId={order.id}
             currentStatus={order.status}
