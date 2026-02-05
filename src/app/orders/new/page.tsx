@@ -5,7 +5,7 @@ export default function NewOrderPage() {
   return (
     <Container size="sm" py="xl">
       <Stack gap="lg">
-        <Title order={1}>New Order</Title>
+        <Title order={1}>Nueva Orden</Title>
         <OrderForm />
       </Stack>
     </Container>

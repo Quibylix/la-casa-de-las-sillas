@@ -15,7 +15,7 @@ type CreateOrderConfig = RouteConfig<CreateOrderResponse>;
 
 export const POST = createTypedJsonRoute<CreateOrderConfig>(async (req) => {
   const session = await getServerSession();
-  if (!session) return typedJsonResponse({ error: "Unauthorized" }, 401);
+  if (!session) return typedJsonResponse({ error: "No autorizado" }, 401);
 
   const body = await req.json();
 
@@ -24,14 +24,14 @@ export const POST = createTypedJsonRoute<CreateOrderConfig>(async (req) => {
     .partial()
     .safeParse(body).success;
   if (!isValidBody) {
-    return typedJsonResponse({ error: "Invalid request body" }, 400);
+    return typedJsonResponse({ error: "Cuerpo de solicitud inválido" }, 400);
   }
 
   body.pickupDate = new Date(body.pickupDate);
 
   const validation = createOrderSchema.safeParse(body);
   if (!validation.success) {
-    return typedJsonResponse({ error: "Invalid request data" }, 400);
+    return typedJsonResponse({ error: "Datos de solicitud inválidos" }, 400);
   }
 
   const result = await createOrderService(validation.data);

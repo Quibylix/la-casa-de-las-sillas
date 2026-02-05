@@ -11,7 +11,7 @@ type CustomerSearchConfig = RouteConfig<CustomerSearchResponse>;
 
 export const GET = createTypedJsonRoute<CustomerSearchConfig>(async (req) => {
   const session = await getServerSession();
-  if (!session) return typedJsonResponse({ error: "Unauthorized" }, 401);
+  if (!session) return typedJsonResponse({ error: "No autorizado" }, 401);
 
   const { searchParams } = new URL(req.url);
   const query = searchParams.get("q") || "";

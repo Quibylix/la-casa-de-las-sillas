@@ -15,6 +15,14 @@ type Props = {
   orders: OrderListItem[];
 };
 
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  [OrderStatus.RESERVED]: "Reservado",
+  [OrderStatus.PICKED_UP]: "Retirado",
+  [OrderStatus.RETURNED]: "Devuelto",
+  [OrderStatus.CANCELLED]: "Cancelado",
+  [OrderStatus.RETURNED_WITH_ISSUES]: "Devuelto con Problemas",
+};
+
 export function ListOrders({ orders }: Props) {
   const rows = orders.map((order) => (
     <TableTr key={order.id}>
@@ -40,7 +48,7 @@ export function ListOrders({ orders }: Props) {
                   : "gray"
           }
         >
-          {order.status}
+          {STATUS_LABELS[order.status] || order.status}
         </Badge>
       </TableTd>
       <TableTd>
@@ -53,9 +61,9 @@ export function ListOrders({ orders }: Props) {
     <Table striped highlightOnHover verticalSpacing="sm">
       <TableThead>
         <TableTr>
-          <TableTh>Customer</TableTh>
-          <TableTh>Dates</TableTh>
-          <TableTh>Status</TableTh>
+          <TableTh>Cliente</TableTh>
+          <TableTh>Fechas</TableTh>
+          <TableTh>Estado</TableTh>
           <TableTh>Total</TableTh>
         </TableTr>
       </TableThead>

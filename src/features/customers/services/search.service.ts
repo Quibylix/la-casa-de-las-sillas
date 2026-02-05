@@ -22,6 +22,6 @@ export const searchCustomersService = (query: string) => {
       }));
     },
     (error) =>
-      error instanceof Error ? error.message : "Failed to search customers",
+      error instanceof Error ? error.message : "Error al buscar clientes",
   )();
 };

@@ -19,7 +19,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" {...mantineHtmlProps}>
+    <html lang="es" {...mantineHtmlProps}>
       <head>
         <ColorSchemeScript />
       </head>

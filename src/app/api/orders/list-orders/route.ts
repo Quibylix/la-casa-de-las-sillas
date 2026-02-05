@@ -11,7 +11,7 @@ type ListOrdersConfig = RouteConfig<OrderListItem[]>;
 
 export const GET = createTypedJsonRoute<ListOrdersConfig>(async () => {
   const session = await getServerSession();
-  if (!session) return typedJsonResponse({ error: "Unauthorized" }, 401);
+  if (!session) return typedJsonResponse({ error: "No autorizado" }, 401);
 
   const result = await listOrdersService();
 

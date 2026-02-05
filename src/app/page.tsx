@@ -7,18 +7,18 @@ export default async function Home() {
       <Stack gap="xl" align="center" mt="xl">
         <Title order={1}>La Casa de las Sillas</Title>
         <Text size="lg" c="dimmed">
-          Management System
+          Sistema de Gestión
         </Text>
 
         <Group>
           <Link href="/orders" style={{ textDecoration: "none" }}>
             <Button component="div" variant="light" size="lg">
-              View Orders
+              Ver Órdenes
             </Button>
           </Link>
           <Link href="/orders/new" style={{ textDecoration: "none" }}>
             <Button component="div" size="lg">
-              Create New Order
+              Crear Nueva Orden
             </Button>
           </Link>
         </Group>

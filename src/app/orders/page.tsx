@@ -8,7 +8,7 @@ export default async function OrdersPage() {
   if (result.isErr()) {
     return (
       <Container size="xl" py="xl">
-        <Title order={1}>Error loading orders</Title>
+        <Title order={1}>Error al cargar las órdenes</Title>
       </Container>
     );
   }
@@ -16,7 +16,7 @@ export default async function OrdersPage() {
   return (
     <Container size="xl" py="xl">
       <Stack gap="lg">
-        <Title order={1}>Orders</Title>
+        <Title order={1}>Órdenes</Title>
         <ListOrders orders={result.value} />
       </Stack>
     </Container>

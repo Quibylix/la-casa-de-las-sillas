@@ -28,6 +28,6 @@ export const listOrdersService = () => {
       }));
     },
     (error) =>
-      error instanceof Error ? error.message : "Failed to fetch orders",
+      error instanceof Error ? error.message : "Error al obtener las órdenes",
   )();
 };

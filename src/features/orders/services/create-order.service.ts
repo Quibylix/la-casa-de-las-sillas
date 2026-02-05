@@ -85,6 +85,6 @@ export const createOrderService = (data: CreateOrderInput) => {
       return { id: order.id };
     },
     (error) =>
-      error instanceof Error ? error.message : "Failed to create order",
+      error instanceof Error ? error.message : "Error al crear la orden",
   )();
 };
