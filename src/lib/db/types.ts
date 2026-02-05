@@ -1,1 +1,13 @@
-export { ProductType, OrderStatus } from "@/generated/prisma/client";
+export enum OrderStatus {
+  RESERVED = "RESERVED",
+  PICKED_UP = "PICKED_UP",
+  RETURNED = "RETURNED",
+  CANCELLED = "CANCELLED",
+  RETURNED_WITH_ISSUES = "RETURNED_WITH_ISSUES",
+}
+
+export enum ProductType {
+  CHAIR = "CHAIR",
+  TABLE = "TABLE",
+  TABLECLOTH = "TABLECLOTH",
+}
