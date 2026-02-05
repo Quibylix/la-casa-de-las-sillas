@@ -27,6 +27,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { OrderActions } from "./order-actions.component";
+import { OrderPaymentSummary } from "./order-payment-summary.component";
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   [OrderStatus.RESERVED]: "Reservado",
@@ -168,62 +169,13 @@ export function OrderDetailView({ order }: Props) {
               </Stack>
             </Paper>
 
-            <Card withBorder radius="md" p="md" bg="blue.0">
-              <Title order={3} mb="sm">
-                Resumen de Pago
-              </Title>
-              <Divider mb="sm" />
-              <Stack gap="xs">
-                <Group justify="space-between">
-                  <Text>Total Productos</Text>
-                  <Text fw={500}>${(order.totalPrice / 100).toFixed(2)}</Text>
-                </Group>
-                {(order.lateFee > 0 || order.damageFee > 0) && (
-                  <>
-                    <Group justify="space-between">
-                      <Text>Recargo por Retraso</Text>
-                      <Text c="red">${(order.lateFee / 100).toFixed(2)}</Text>
-                    </Group>
-                    <Group justify="space-between">
-                      <Text>Recargo por Daños</Text>
-                      <Text c="red">${(order.damageFee / 100).toFixed(2)}</Text>
-                    </Group>
-                  </>
-                )}
-                <Divider />
-                <Group justify="space-between">
-                  <Text fw={700} size="lg">
-                    Total Final
-                  </Text>
-                  <Text fw={700} size="lg" c="blue">
-                    $
-                    {(
-                      (order.totalPrice + order.lateFee + order.damageFee) /
-                      100
-                    ).toFixed(2)}
-                  </Text>
-                </Group>
-                <Group justify="space-between">
-                  <Text size="sm">Pagado</Text>
-                  <Text size="sm" c="green">
-                    ${(order.totalPaid / 100).toFixed(2)}
-                  </Text>
-                </Group>
-                <Group justify="space-between">
-                  <Text fw={500}>Pendiente</Text>
-                  <Text fw={500} c="red">
-                    $
-                    {(
-                      (order.totalPrice +
-                        order.lateFee +
-                        order.damageFee -
-                        order.totalPaid) /
-                      100
-                    ).toFixed(2)}
-                  </Text>
-                </Group>
-              </Stack>
-            </Card>
+            <OrderPaymentSummary
+              orderId={order.id}
+              totalPrice={order.totalPrice}
+              lateFee={order.lateFee}
+              damageFee={order.damageFee}
+              totalPaid={order.totalPaid}
+            />
           </Stack>
         </GridCol>
       </Grid>
