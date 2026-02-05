@@ -8,10 +8,25 @@ export const updateOrderStatusService = (data: UpdateOrderStatusInput) => {
     async () => {
       const order = await db.order.findUnique({
         where: { id: data.id },
-        select: { status: true },
+        select: {
+          status: true,
+          totalPrice: true,
+          lateFee: true,
+          damageFee: true,
+          totalPaid: true,
+        },
       });
 
       if (!order) throw new Error("Orden no encontrada");
+
+      if (data.status === OrderStatus.RETURNED) {
+        const finalTotal = order.totalPrice + order.lateFee + order.damageFee;
+        if (order.totalPaid < finalTotal) {
+          throw new Error(
+            "No se puede marcar como devuelta si hay saldo pendiente. Registre el pago primero.",
+          );
+        }
+      }
 
       if (
         data.status === OrderStatus.CANCELLED &&

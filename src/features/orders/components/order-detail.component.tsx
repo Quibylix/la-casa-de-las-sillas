@@ -62,7 +62,14 @@ export function OrderDetailView({ order }: Props) {
           </Button>
         </Link>
         <Group gap="xs">
-          <OrderActions orderId={order.id} currentStatus={order.status} />
+          <OrderActions
+            orderId={order.id}
+            currentStatus={order.status}
+            totalPrice={order.totalPrice}
+            lateFee={order.lateFee}
+            damageFee={order.damageFee}
+            totalPaid={order.totalPaid}
+          />
           <Badge size="xl" color={STATUS_COLORS[order.status]}>
             {STATUS_LABELS[order.status]}
           </Badge>

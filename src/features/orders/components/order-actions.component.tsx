@@ -10,10 +10,10 @@ import {
   Text,
   Stack,
   Group,
+  Tooltip,
 } from "@mantine/core";
 import { OrderStatus } from "@/lib/db/types";
 import {
-  IconCheck,
   IconPackageExport,
   IconPackageImport,
   IconX,
@@ -34,12 +34,26 @@ import {
 type Props = {
   orderId: string;
   currentStatus: OrderStatus;
+  totalPrice: number;
+  lateFee: number;
+  damageFee: number;
+  totalPaid: number;
 };
 
-export function OrderActions({ orderId, currentStatus }: Props) {
+export function OrderActions({
+  orderId,
+  currentStatus,
+  totalPrice,
+  lateFee,
+  damageFee,
+  totalPaid,
+}: Props) {
   const [isPending, setIsPending] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState<OrderStatus | null>(null);
   const router = useRouter();
+
+  const finalTotal = totalPrice + lateFee + damageFee;
+  const hasPendingBalance = totalPaid < finalTotal;
 
   const handleUpdateStatus = async (status: OrderStatus) => {
     setIsPending(true);
@@ -70,7 +84,7 @@ export function OrderActions({ orderId, currentStatus }: Props) {
           title: "Estado Actualizado",
           message: "El estado de la orden ha sido actualizado correctamente.",
           color: "green",
-          icon: <IconCheck size={18} />,
+          icon: <IconCircleCheck size={18} />,
         });
         router.refresh();
       },
@@ -102,6 +116,8 @@ export function OrderActions({ orderId, currentStatus }: Props) {
     status: OrderStatus;
     icon: React.ReactNode;
     color?: string;
+    disabled?: boolean;
+    tooltip?: string;
   }[] = [];
 
   if (currentStatus === OrderStatus.RESERVED) {
@@ -123,6 +139,10 @@ export function OrderActions({ orderId, currentStatus }: Props) {
       status: OrderStatus.RETURNED,
       icon: <IconPackageImport size={16} />,
       color: "green",
+      disabled: hasPendingBalance,
+      tooltip: hasPendingBalance
+        ? "Registre el pago total antes de devolver"
+        : undefined,
     });
     options.push({
       label: "Devolución con Problemas",
@@ -142,6 +162,10 @@ export function OrderActions({ orderId, currentStatus }: Props) {
       status: OrderStatus.RETURNED,
       icon: <IconCircleCheck size={16} />,
       color: "green",
+      disabled: hasPendingBalance,
+      tooltip: hasPendingBalance
+        ? "Registre el pago total antes de resolver"
+        : undefined,
     });
   } else if (currentStatus === OrderStatus.CANCELLED) {
     options.push({
@@ -197,16 +221,31 @@ export function OrderActions({ orderId, currentStatus }: Props) {
         </MenuTarget>
 
         <MenuDropdown>
-          {options.map((option) => (
-            <MenuItem
-              key={option.status}
-              leftSection={option.icon}
-              color={option.color}
-              onClick={() => onSelectOption(option.status)}
-            >
-              {option.label}
-            </MenuItem>
-          ))}
+          {options.map((option) => {
+            const item = (
+              <MenuItem
+                key={option.status}
+                leftSection={option.icon}
+                color={option.color}
+                disabled={option.disabled}
+                onClick={() =>
+                  !option.disabled && onSelectOption(option.status)
+                }
+              >
+                {option.label}
+              </MenuItem>
+            );
+
+            if (option.tooltip) {
+              return (
+                <Tooltip key={option.status} label={option.tooltip}>
+                  <div>{item}</div>
+                </Tooltip>
+              );
+            }
+
+            return item;
+          })}
         </MenuDropdown>
       </Menu>
     </>
