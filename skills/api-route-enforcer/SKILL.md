@@ -18,7 +18,11 @@ This project uses **Services** for logic and **API Routes** as thin, typed wrapp
 ## Example
 
 ```tsx
-import { createTypedJsonRoute, typedJsonResponse, RouteConfig } from "@/lib/api";
+import {
+  createTypedJsonRoute,
+  typedJsonResponse,
+  RouteConfig,
+} from "@/lib/api";
 import { z } from "zod";
 
 type GetOrderConfig = RouteConfig<
@@ -26,14 +30,16 @@ type GetOrderConfig = RouteConfig<
   { params: Promise<{ id: string }> }
 >;
 
-export const GET = createTypedJsonRoute<GetOrderConfig>(async (req, context) => {
-  const { id } = await context.params;
-  const result = await getOrderService(id);
+export const GET = createTypedJsonRoute<GetOrderConfig>(
+  async (req, context) => {
+    const { id } = await context.params;
+    const result = await getOrderService(id);
 
-  if (result.isErr()) {
-    return typedJsonResponse({ error: result.error }, 400);
-  }
+    if (result.isErr()) {
+      return typedJsonResponse({ error: result.error }, 400);
+    }
 
-  return typedJsonResponse(result.value);
-});
+    return typedJsonResponse(result.value);
+  },
+);
 ```

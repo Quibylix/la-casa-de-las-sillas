@@ -15,6 +15,7 @@ This skill ensures that Client Components are not "over-propped" with unnecessar
 4. **✅ Server Action Mapping**: Map database models to these minimal interfaces inside the Server Action, not in the component.
 
 ## Why?
+
 - **🔒 Security**: Prevents leaking sensitive database information to the client. Prisma objects often contain fields that should never reach the browser (e.g., internal IDs, deleted_at, private data).
 - **🚀 Performance**: Reduces the amount of data serialized and sent over the network (RSC payload).
 - **🧩 Decoupling**: The UI doesn't break if the database schema changes, as long as the mapping in the Server Action is updated.

@@ -16,15 +16,18 @@ Organize code into feature groups and scaffold specific modules using flags. Sup
 ## Usage
 
 ### Create a new Feature Group (directories only)
+
 ```bash
 node skills/feature-scaffolder/scripts/scaffold.cjs [feature-group]
 ```
 
 ### Add a Module with specific files
+
 ```bash
 node skills/feature-scaffolder/scripts/scaffold.cjs [feature-group] [module-name] --api --component --schema --service
 ```
-*Note: If no flags are provided, it defaults to creating all.*
+
+_Note: If no flags are provided, it defaults to creating all._
 
 ## Structure Created
 
@@ -34,6 +37,7 @@ node skills/feature-scaffolder/scripts/scaffold.cjs [feature-group] [module-name
 - `src/features/[feature-group]/schemas/[module-name].schema.ts`
 
 ## Conventions
+
 - **API First**: Use API Route Handlers in `src/app/api/`.
 - **Services**: Business logic belongs in `services/` using `neverthrow`.
 - **NO any**: Strict typing only.

@@ -8,24 +8,34 @@ description: Enforces using dotless Mantine components (e.g., TableTr instead of
 Next.js has known issues with Mantine's compound components (e.g., `Table.Tr`). To ensure stability and avoid hydration errors, always use the direct component imports without dots.
 
 ## 🚫 Avoid
+
 ```tsx
-import { Table } from '@mantine/core';
+import { Table } from "@mantine/core";
 
 <Table.Tr>
   <Table.Td>...</Table.Td>
-</Table.Tr>
+</Table.Tr>;
 ```
 
 ## ✅ Prefer
+
 ```tsx
-import { Table, TableTr, TableTd, TableThead, TableTbody, TableTh } from '@mantine/core';
+import {
+  Table,
+  TableTr,
+  TableTd,
+  TableThead,
+  TableTbody,
+  TableTh,
+} from "@mantine/core";
 
 <TableTr>
   <TableTd>...</TableTd>
-</TableTr>
+</TableTr>;
 ```
 
 ## Common Conversions
+
 - `Table.Thead` -> `TableThead`
 - `Table.Tbody` -> `TableTbody`
 - `Table.Tr` -> `TableTr`

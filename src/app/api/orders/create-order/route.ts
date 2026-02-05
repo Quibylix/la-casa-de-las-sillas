@@ -42,4 +42,3 @@ export const POST = createTypedJsonRoute<CreateOrderConfig>(async (req) => {
 
   return typedJsonResponse(result.value);
 });
-

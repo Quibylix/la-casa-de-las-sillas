@@ -18,5 +18,6 @@ This skill ensures that `src/lib` remains a place for **Shared Core Infrastructu
 3. **✅ Decoupled**: Code in `src/lib` should not import anything from `src/features`.
 
 ## Why?
+
 - **Predictability**: Developers know exactly where to find core infrastructure.
 - **Circular Dependencies**: Prevents complex dependency trees by keeping the "foundation" (lib) at the bottom.

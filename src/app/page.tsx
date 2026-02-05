@@ -6,15 +6,17 @@ export default async function Home() {
     <Container size="md" py="xl">
       <Stack gap="xl" align="center" mt="xl">
         <Title order={1}>La Casa de las Sillas</Title>
-        <Text size="lg" c="dimmed">Management System</Text>
-        
+        <Text size="lg" c="dimmed">
+          Management System
+        </Text>
+
         <Group>
-          <Link href="/orders" style={{ textDecoration: 'none' }}>
+          <Link href="/orders" style={{ textDecoration: "none" }}>
             <Button component="div" variant="light" size="lg">
               View Orders
             </Button>
           </Link>
-          <Link href="/orders/new" style={{ textDecoration: 'none' }}>
+          <Link href="/orders/new" style={{ textDecoration: "none" }}>
             <Button component="div" size="lg">
               Create New Order
             </Button>

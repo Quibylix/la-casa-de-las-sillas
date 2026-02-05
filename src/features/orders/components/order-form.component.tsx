@@ -29,13 +29,13 @@ import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
 import dayjs from "dayjs";
 import { ResultAsync } from "neverthrow";
 import { ApiResponse } from "@/lib/api";
-import { 
-  CustomerSearchResponse, 
-  CustomerSearchResponseSchema 
+import {
+  CustomerSearchResponse,
+  CustomerSearchResponseSchema,
 } from "@/features/customers/schemas/search.schema";
-import { 
-  CreateOrderResponse, 
-  CreateOrderResponseSchema 
+import {
+  CreateOrderResponse,
+  CreateOrderResponseSchema,
 } from "../schemas/create-order.schema";
 
 export type OrderFormValues = {
@@ -94,7 +94,9 @@ export function OrderForm() {
             return;
           }
 
-          const validation = CustomerSearchResponseSchema.safeParse(result.value.data);
+          const validation = CustomerSearchResponseSchema.safeParse(
+            result.value.data,
+          );
           if (!validation.success) {
             console.error("Schema validation failed:", validation.error);
             setClientNameOptions(new Map());
@@ -155,7 +157,7 @@ export function OrderForm() {
       }
       form.reset();
     }
-    
+
     setIsPending(false);
   };
 

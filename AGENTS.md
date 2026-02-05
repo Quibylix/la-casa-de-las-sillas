@@ -22,11 +22,13 @@ The project follows a feature-based architecture within `src/features/`:
 - `utils/`: Pure business logic and helpers.
 
 ### 🏛 Shared Infrastructure (`src/lib/`)
+
 - Reserved strictly for **feature-agnostic core infrastructure** (DB clients, global types, external API wrappers).
 - Must NOT contain feature-specific business logic.
 - Must NOT import from `src/features/`.
 
 ## 🧠 General Principles
+
 - **Clean Code over Comments:** Avoid comments 99% of the time. Code should be self-documenting through clear naming and small functions. Only use comments for extremely complex business logic or non-obvious "whys".
 - **Strict Typing:** Always use TypeScript's strict mode. Avoid `any` at all costs.
 - **Minimal & Secure Props:** Client Components MUST NOT receive more props than strictly required for rendering. Never pass Prisma/Database objects directly. Map data to lean, flat interfaces on the server to ensure performance and prevent security leaks.

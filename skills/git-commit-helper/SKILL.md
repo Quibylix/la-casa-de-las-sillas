@@ -37,4 +37,3 @@ Format: `<type>: <description>`
 3. Propose the message to the user before committing.
 
 For examples, see [EXAMPLES.md](references/EXAMPLES.md).
-
