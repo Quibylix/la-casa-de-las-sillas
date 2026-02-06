@@ -1,15 +1,15 @@
 import { Modal, Button, NumberInput, Stack, Text, Group } from "@mantine/core";
+import { zodResolver } from "mantine-form-zod-resolver";
 import { useForm } from "@mantine/form";
 import { useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { useRouter } from "next/navigation";
 import { IconCheck, IconCash } from "@tabler/icons-react";
-import { ResultAsync, ok, err } from "neverthrow";
-import { ApiResponse } from "@/lib/api";
 import {
-  RegisterPaymentResponse,
-  RegisterPaymentResponseSchema,
+  RegisterPaymentFormSchema,
+  RegisterPaymentFormValues,
 } from "../schemas/register-payment.schema";
+import { registerPaymentApi } from "../api/register-payment.api";
 
 type Props = {
   opened: boolean;
@@ -27,65 +27,49 @@ export function RegisterPaymentModal({
   const [isPending, setIsPending] = useState(false);
   const router = useRouter();
 
-  const form = useForm({
+  const form = useForm<RegisterPaymentFormValues>({
     initialValues: {
       amount: remainingAmountInCents > 0 ? remainingAmountInCents / 100 : 0,
     },
-    validate: {
-      amount: (value) => {
-        if (value <= 0) return "El monto debe ser mayor a 0";
-        if (Math.round(value * 100) > remainingAmountInCents)
-          return `El pago no puede exceder el saldo pendiente ($${(remainingAmountInCents / 100).toFixed(2)})`;
-        return null;
-      },
-    },
+    validate: zodResolver(RegisterPaymentFormSchema),
   });
 
-  const handleSubmit = async (values: typeof form.values) => {
+  const handleSubmit = async (values: RegisterPaymentFormValues) => {
     setIsPending(true);
 
     const amountInCents = Math.round(values.amount * 100);
 
-    const result = await ResultAsync.fromThrowable(
-      async () => {
-        const res = await fetch("/api/orders/register-payment", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId, amount: amountInCents }),
-        });
-        return (await res.json()) as ApiResponse<RegisterPaymentResponse>;
-      },
-      (error) => (error instanceof Error ? error.message : "Error de red"),
-    )()
-      .andThen((res) => (res.error ? err(res.error) : ok(res.data)))
-      .andThen((data) => {
-        const validation = RegisterPaymentResponseSchema.safeParse(data);
-        return validation.success
-          ? ok(validation.data)
-          : err("Respuesta del servidor inválida");
+    if (amountInCents > remainingAmountInCents) {
+      form.setFieldError(
+        "amount",
+        `El pago no puede exceder el saldo pendiente ($${(remainingAmountInCents / 100).toFixed(2)})`,
+      );
+      setIsPending(false);
+      return;
+    }
+
+    const result = await registerPaymentApi({ orderId, amount: amountInCents });
+
+    if (result.isErr()) {
+      notifications.show({
+        title: "Error",
+        message: result.error,
+        color: "red",
       });
+      setIsPending(false);
+      return;
+    }
 
-    result.match(
-      () => {
-        notifications.show({
-          title: "Pago Registrado",
-          message: "El pago ha sido registrado correctamente.",
-          color: "green",
-          icon: <IconCheck size={18} />,
-        });
-        form.reset();
-        onClose();
-        router.refresh();
-      },
-      (error) => {
-        notifications.show({
-          title: "Error",
-          message: error,
-          color: "red",
-        });
-      },
-    );
+    notifications.show({
+      title: "Pago Registrado",
+      message: "El pago ha sido registrado correctamente.",
+      color: "green",
+      icon: <IconCheck size={18} />,
+    });
 
+    form.reset();
+    onClose();
+    router.refresh();
     setIsPending(false);
   };
 
@@ -116,6 +100,7 @@ export function RegisterPaymentModal({
             min={0.01}
             step={0.5}
             {...form.getInputProps("amount")}
+            onKeyDown={(e) => console.log(e.key)}
             required
             autoFocus
           />

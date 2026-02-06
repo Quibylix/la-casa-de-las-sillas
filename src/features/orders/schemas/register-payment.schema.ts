@@ -1,17 +1,40 @@
 import { z } from "zod";
 
-export const RegisterPaymentSchema = z.object({
+export const RegisterPaymentFormSchema = z.object({
+  amount: z.number().min(0.01, "El monto debe ser mayor a 0"),
+});
+
+export type RegisterPaymentFormValues = z.infer<
+  typeof RegisterPaymentFormSchema
+>;
+
+export const RegisterPaymentInputSchema = z.object({
   orderId: z.string(),
-  amount: z.int().positive("El monto debe ser mayor a 0"),
+  amount: z.number().int().min(1, "El monto debe ser mayor a 0"),
 });
 
-export type RegisterPaymentInput = z.infer<typeof RegisterPaymentSchema>;
+export type RegisterPaymentInput = z.input<typeof RegisterPaymentInputSchema>;
+export type RegisterPaymentParsedInput = z.infer<
+  typeof RegisterPaymentInputSchema
+>;
 
-export const RegisterPaymentResponseSchema = z.object({
-  success: z.boolean(),
-  newTotalPaid: z.int(),
-});
+export const RegisterPaymentResponseSchema = z
+  .object({
+    data: z.object({
+      success: z.boolean(),
+      newTotalPaid: z.number(),
+    }),
+  })
+  .or(
+    z.object({
+      error: z.string(),
+    }),
+  );
 
 export type RegisterPaymentResponse = z.infer<
   typeof RegisterPaymentResponseSchema
 >;
+export type RegisterPaymentSuccessData = Extract<
+  RegisterPaymentResponse,
+  { data: unknown }
+>["data"];
