@@ -1,3 +1,5 @@
+"use client";
+
 import { useForm } from "@mantine/form";
 import { zod4Resolver } from "mantine-form-zod-resolver";
 import {
@@ -17,46 +19,91 @@ import {
   CreateProductFormValues,
 } from "../schemas/create-product.schema";
 import { createProductApi } from "../api/create-product.api";
+import { updateProductApi } from "../api/update-product.api";
+import {
+  UpdateProductFormSchema,
+  UpdateProductFormValues,
+} from "../schemas/update-product.schema";
 
-type Props = {
-  onSuccess?: () => void;
-};
+type Props =
+  | {
+      onSuccess?: () => void;
+      initialValues?: undefined;
+      isEditing?: false;
+    }
+  | {
+      onSuccess?: () => void;
+      initialValues: UpdateProductFormValues;
+      isEditing: true;
+    };
 
-export function ProductForm({ onSuccess }: Props) {
+export function ProductForm({
+  onSuccess,
+  initialValues,
+  isEditing = false,
+}: Props) {
   const [isPending, setIsPending] = useState(false);
   const router = useRouter();
 
-  const form = useForm<CreateProductFormValues>({
-    initialValues: {
+  const form = useForm<CreateProductFormValues | UpdateProductFormValues>({
+    initialValues: initialValues ?? {
       name: "",
       type: "",
       stock: 0,
       price: 0,
     },
-    validate: zod4Resolver(CreateProductFormSchema),
+    validate: zod4Resolver(
+      isEditing ? UpdateProductFormSchema : CreateProductFormSchema,
+    ),
   });
 
-  const handleSubmit = async (values: CreateProductFormValues) => {
+  const handleSubmit = async (
+    values: CreateProductFormValues | UpdateProductFormValues,
+  ) => {
     setIsPending(true);
 
-    const result = await createProductApi(values);
+    if (isEditing && initialValues?.id) {
+      const result = await updateProductApi({
+        ...values,
+        id: initialValues.id,
+      } as UpdateProductFormValues);
 
-    if (result.isErr()) {
+      if (result.isErr()) {
+        notifications.show({
+          title: "Error",
+          message: result.error,
+          color: "red",
+        });
+        setIsPending(false);
+        return;
+      }
+
       notifications.show({
-        title: "Error",
-        message: result.error,
-        color: "red",
+        title: "Producto Actualizado",
+        message: `El producto ${values.name} ha sido actualizado correctamente.`,
+        color: "green",
+        icon: <IconCheck size={18} />,
       });
-      setIsPending(false);
-      return;
-    }
+    } else {
+      const result = await createProductApi(values as CreateProductFormValues);
 
-    notifications.show({
-      title: "Producto Creado",
-      message: `El producto ${values.name} ha sido añadido al inventario.`,
-      color: "green",
-      icon: <IconCheck size={18} />,
-    });
+      if (result.isErr()) {
+        notifications.show({
+          title: "Error",
+          message: result.error,
+          color: "red",
+        });
+        setIsPending(false);
+        return;
+      }
+
+      notifications.show({
+        title: "Producto Creado",
+        message: `El producto ${values.name} ha sido añadido al inventario.`,
+        color: "green",
+        icon: <IconCheck size={18} />,
+      });
+    }
 
     form.reset();
     setIsPending(false);
@@ -106,7 +153,7 @@ export function ProductForm({ onSuccess }: Props) {
               leftSection={<IconDeviceFloppy size={18} />}
               loading={isPending}
             >
-              Guardar Producto
+              {isEditing ? "Guardar Cambios" : "Guardar Producto"}
             </Button>
           </Group>
         </Stack>

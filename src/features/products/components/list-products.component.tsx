@@ -11,8 +11,10 @@ import {
   TableScrollContainer,
   Paper,
   Badge,
+  Group,
 } from "@mantine/core";
 import { Product } from "../schemas/list-products.schema";
+import { EditProductAction } from "./edit-product-action.component";
 
 type Props = {
   products: Product[];
@@ -38,6 +40,11 @@ export function ListProducts({ products }: Props) {
       <TableTd>
         <Text fw={700}>${(product.price / 100).toFixed(2)}</Text>
       </TableTd>
+      <TableTd>
+        <Group gap="xs">
+          <EditProductAction product={product} />
+        </Group>
+      </TableTd>
     </TableTr>
   ));
 
@@ -51,6 +58,7 @@ export function ListProducts({ products }: Props) {
               <TableTh>Tipo</TableTh>
               <TableTh>Stock Total</TableTh>
               <TableTh>Precio Base</TableTh>
+              <TableTh>Acciones</TableTh>
             </TableTr>
           </TableThead>
           <TableTbody>{rows}</TableTbody>
