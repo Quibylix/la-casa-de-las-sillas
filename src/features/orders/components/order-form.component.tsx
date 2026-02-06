@@ -3,7 +3,7 @@
 import "dayjs/locale/es";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "@mantine/form";
-import { zodResolver } from "mantine-form-zod-resolver";
+import { zod4Resolver } from "mantine-form-zod-resolver";
 import {
   Button,
   Text,
@@ -83,7 +83,7 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
       tablecloths: 0,
       notes: "",
     },
-    validate: zodResolver(
+    validate: zod4Resolver(
       isEditing ? UpdateOrderFormSchema : CreateOrderFormSchema,
     ),
     onValuesChange: (values, prevValues) => {

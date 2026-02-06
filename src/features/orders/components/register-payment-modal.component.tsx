@@ -1,5 +1,5 @@
 import { Modal, Button, NumberInput, Stack, Text, Group } from "@mantine/core";
-import { zodResolver } from "mantine-form-zod-resolver";
+import { zod4Resolver } from "mantine-form-zod-resolver";
 import { useForm } from "@mantine/form";
 import { useState } from "react";
 import { notifications } from "@mantine/notifications";
@@ -31,7 +31,7 @@ export function RegisterPaymentModal({
     initialValues: {
       amount: remainingAmountInCents > 0 ? remainingAmountInCents / 100 : 0,
     },
-    validate: zodResolver(RegisterPaymentFormSchema),
+    validate: zod4Resolver(RegisterPaymentFormSchema),
   });
 
   const handleSubmit = async (values: RegisterPaymentFormValues) => {

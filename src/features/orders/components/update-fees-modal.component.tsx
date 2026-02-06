@@ -10,7 +10,7 @@ import {
   Divider,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { zodResolver } from "mantine-form-zod-resolver";
+import { zod4Resolver } from "mantine-form-zod-resolver";
 import { useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { useRouter } from "next/navigation";
@@ -61,7 +61,7 @@ export function UpdateFeesModal({
       lateFee: initialLateFee / 100,
       damageFee: initialDamageFee / 100,
     },
-    validate: zodResolver(UpdateFeesFormSchema),
+    validate: zod4Resolver(UpdateFeesFormSchema),
   });
 
   const handleAutoCalculate = () => {
