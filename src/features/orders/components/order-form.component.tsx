@@ -2,6 +2,7 @@
 
 import "dayjs/locale/es";
 import { useMemo, useRef, useState } from "react";
+import { zodResolver } from "mantine-form-zod-resolver";
 import { useForm } from "@mantine/form";
 import {
   Button,
@@ -31,12 +32,13 @@ import {
 } from "@tabler/icons-react";
 import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
 import dayjs from "dayjs";
-import { ResultAsync, ok, err } from "neverthrow";
-import { ApiResponse } from "@/lib/api";
 import { notifications } from "@mantine/notifications";
 import { searchCustomersApi } from "@/features/customers/api/search.api";
-import { CreateOrderResponse } from "../schemas/create-order.schema";
-import { UpdateOrderResponse } from "../schemas/update-order.schema";
+import { createOrderApi } from "../api/create-order.api";
+import {
+  CreateOrderFormSchema,
+  CreateOrderFormValues,
+} from "../schemas/create-order.schema";
 import { useRouter } from "next/navigation";
 
 export type OrderFormValues = {
@@ -67,7 +69,7 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [confirmationData, setConfirmationData] = useState<{
     message: string;
-    values: OrderFormValues;
+    values: CreateOrderFormValues;
   } | null>(null);
   const router = useRouter();
 
@@ -77,9 +79,8 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
   >(new Map());
   const clientNamesTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const form = useForm<OrderFormValues>({
-    initialValues: initialValues ?? {
-      id: "",
+  const form = useForm<CreateOrderFormValues>({
+    initialValues: (initialValues as CreateOrderFormValues) ?? {
       clientName: "",
       contact: "",
       pickupDate: new Date(),
@@ -89,11 +90,7 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
       tablecloths: 0,
       notes: "",
     },
-    validate: {
-      clientName: (val) => (val.length < 2 ? "Nombre requerido" : null),
-      pickupDate: (val) => (!val ? "Fecha requerida" : null),
-      daysRented: (val) => (val < 1 ? "Mínimo 1 día" : null),
-    },
+    validate: zodResolver(CreateOrderFormSchema),
     onValuesChange: (values, prevValues) => {
       if (values.clientName !== prevValues.clientName) {
         if (clientNamesTimerRef.current) {
@@ -126,51 +123,46 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
 
   const estimatedTotal = calculateTotal(form.values);
 
-  const handleSubmit = async (values: OrderFormValues, forceAdjust = false) => {
+  const handleSubmit = async (
+    values: CreateOrderFormValues,
+    forceAdjust = false,
+  ) => {
     setIsPending(true);
     setError(null);
 
-    const result = await ResultAsync.fromThrowable(
-      async () => {
-        const endpoint = isEditing
-          ? "/api/orders/update-order"
-          : "/api/orders/create-order";
+    if (isEditing) {
+      const res = await fetch("/api/orders/update-order", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...values,
+          id: (initialValues as OrderFormValues).id,
+          forceAdjustPaid: forceAdjust,
+        }),
+      });
+      const data = await res.json();
 
-        const method = isEditing ? "PUT" : "POST";
-
-        const res = await fetch(endpoint, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...values, forceAdjustPaid: forceAdjust }),
+      if (data.error) {
+        setError(data.error);
+      } else if (data.data?.needsConfirmation) {
+        setConfirmationData({ message: data.data.message, values });
+      } else {
+        notifications.show({
+          title: "Orden Actualizada",
+          message: "Los cambios han sido guardados correctamente.",
+          color: "green",
+          icon: <IconCheck size={18} />,
         });
-
-        return (await res.json()) as ApiResponse<
-          CreateOrderResponse | UpdateOrderResponse
-        >;
-      },
-      (e) => (e instanceof Error ? e.message : "Error de red"),
-    )().andThen((res) => (res.error ? err(res.error) : ok(res.data)));
-
-    result.match(
-      (data) => {
-        if (isEditing) {
-          const updateData = data as UpdateOrderResponse;
-          if (updateData.needsConfirmation && updateData.message) {
-            setConfirmationData({ message: updateData.message, values });
-            setIsPending(false);
-            return;
-          }
-
-          notifications.show({
-            title: "Orden Actualizada",
-            message: "Los cambios han sido guardados correctamente.",
-            color: "green",
-            icon: <IconCheck size={18} />,
-          });
-          router.refresh();
-          setConfirmationData(null);
-        } else {
-          const createData = data as CreateOrderResponse;
+        router.refresh();
+        setConfirmationData(null);
+      }
+    } else {
+      const result = await createOrderApi({
+        ...values,
+        pickupDate: values.pickupDate.toISOString(),
+      });
+      result.match(
+        (data) => {
           notifications.show({
             title: "Orden Registrada",
             message: `La orden para ${values.clientName} ha sido creada con éxito.`,
@@ -178,13 +170,11 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
             icon: <IconCheck size={18} />,
           });
           form.reset();
-          router.push(`/orders/${createData.id}`);
-        }
-      },
-      (err) => {
-        setError(err);
-      },
-    );
+          router.push(`/orders/${data.id}`);
+        },
+        (err) => setError(err),
+      );
+    }
 
     setIsPending(false);
   };

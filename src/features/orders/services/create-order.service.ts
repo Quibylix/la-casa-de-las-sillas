@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { ResultAsync } from "neverthrow";
 import {
-  CreateOrderInput,
+  CreateOrderParsedInput,
   CreateOrderResponse,
 } from "../schemas/create-order.schema";
 import { calculateTotal } from "../utils/calculate-total.util";
@@ -10,7 +10,7 @@ import { PRODUCTS } from "../constants/base-products.constant";
 import { OrderStatus } from "@/lib/db/types";
 import dayjs from "dayjs";
 
-export const createOrderService = (data: CreateOrderInput) => {
+export const createOrderService = (data: CreateOrderParsedInput) => {
   return ResultAsync.fromThrowable(
     async (): Promise<CreateOrderResponse> => {
       const totalInCents = calculateTotal(data);
@@ -83,7 +83,7 @@ export const createOrderService = (data: CreateOrderInput) => {
         });
       });
 
-      return { id: order.id };
+      return { data: { id: order.id } };
     },
     (error) =>
       error instanceof Error ? error.message : "Error al crear la orden",
