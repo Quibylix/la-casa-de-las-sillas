@@ -13,11 +13,20 @@ export default async function OrdersPage() {
     );
   }
 
+  const response = result.value;
+  if ("error" in response) {
+    return (
+      <Container size="xl" py="xl">
+        <Title order={1}>{response.error}</Title>
+      </Container>
+    );
+  }
+
   return (
     <Container size="xl" py="xl">
       <Stack gap="lg">
         <Title order={1}>Órdenes</Title>
-        <ListOrders orders={result.value} />
+        <ListOrders orders={response.data} />
       </Stack>
     </Container>
   );

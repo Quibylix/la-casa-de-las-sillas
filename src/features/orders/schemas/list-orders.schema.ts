@@ -13,6 +13,16 @@ export const OrderListItemSchema = z.object({
   totalPrice: z.number(),
 });
 
-export const ListOrdersResponseSchema = z.array(OrderListItemSchema);
-
 export type OrderListItem = z.infer<typeof OrderListItemSchema>;
+
+export const ListOrdersResponseSchema = z
+  .object({
+    data: z.array(OrderListItemSchema),
+  })
+  .or(
+    z.object({
+      error: z.string(),
+    }),
+  );
+
+export type ListOrdersResponse = z.infer<typeof ListOrdersResponseSchema>;

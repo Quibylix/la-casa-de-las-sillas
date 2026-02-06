@@ -1,15 +1,11 @@
-import {
-  createTypedJsonRoute,
-  typedJsonResponse,
-  RouteConfig,
-} from "@/lib/api";
+import { createStandardRoute, typedJsonResponse, RouteConfig } from "@/lib/api";
 import { getServerSession } from "next-auth";
 import { listOrdersService } from "@/features/orders/services/list-orders.service";
-import { OrderListItem } from "@/features/orders/schemas/list-orders.schema";
+import { ListOrdersResponse } from "@/features/orders/schemas/list-orders.schema";
 
-type ListOrdersConfig = RouteConfig<OrderListItem[]>;
+type ListOrdersConfig = RouteConfig<ListOrdersResponse>;
 
-export const GET = createTypedJsonRoute<ListOrdersConfig>(async () => {
+export const GET = createStandardRoute<ListOrdersConfig>(async () => {
   const session = await getServerSession();
   if (!session) return typedJsonResponse({ error: "No autorizado" }, 401);
 
