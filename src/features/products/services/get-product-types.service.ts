@@ -9,6 +9,7 @@ export const getProductTypesService = () => {
         select: { type: true },
         distinct: ["type"],
         where: { isActive: true },
+        take: 5,
       });
 
       return { data: types.map((t) => t.type) };
