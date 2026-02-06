@@ -11,7 +11,7 @@ export const updateFeesService = (data: UpdateFeesParsedInput) => {
     async (): Promise<UpdateFeesResponse> => {
       const order = await db.order.findUnique({
         where: { id: data.orderId },
-        select: { status: true },
+        select: { status: true, totalPaid: true, totalPrice: true },
       });
 
       if (!order) throw new Error("Orden no encontrada");
@@ -22,11 +22,29 @@ export const updateFeesService = (data: UpdateFeesParsedInput) => {
         );
       }
 
+      const newFinalTotal = order.totalPrice + data.lateFee + data.damageFee;
+
+      if (newFinalTotal < order.totalPaid && !data.forceAdjustPaid) {
+        return {
+          data: {
+            success: false,
+            needsConfirmation: true,
+            message: `El nuevo total ($${(newFinalTotal / 100).toFixed(2)}) es menor a lo ya pagado ($${(order.totalPaid / 100).toFixed(2)}). ¿Desea ajustar lo pagado al nuevo total?`,
+          },
+        };
+      }
+
+      const finalTotalPaid =
+        data.forceAdjustPaid && newFinalTotal < order.totalPaid
+          ? newFinalTotal
+          : order.totalPaid;
+
       const updatedOrder = await db.order.update({
         where: { id: data.orderId },
         data: {
           lateFee: data.lateFee,
           damageFee: data.damageFee,
+          totalPaid: finalTotalPaid,
         },
       });
 

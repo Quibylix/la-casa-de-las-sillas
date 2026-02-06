@@ -12,6 +12,7 @@ export const UpdateFeesInputSchema = z.object({
   orderId: z.string(),
   lateFee: z.int().nonnegative(),
   damageFee: z.int().nonnegative(),
+  forceAdjustPaid: z.boolean().optional().default(false),
 });
 
 export type UpdateFeesInput = z.input<typeof UpdateFeesInputSchema>;
@@ -21,8 +22,10 @@ export const UpdateFeesResponseSchema = z
   .object({
     data: z.object({
       success: z.boolean(),
-      lateFee: z.int().nonnegative(),
-      damageFee: z.int().nonnegative(),
+      lateFee: z.int().nonnegative().optional(),
+      damageFee: z.int().nonnegative().optional(),
+      needsConfirmation: z.boolean().optional(),
+      message: z.string().optional(),
     }),
   })
   .or(

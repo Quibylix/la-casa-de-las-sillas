@@ -54,6 +54,10 @@ export function UpdateFeesModal({
   items,
 }: Props) {
   const [isPending, setIsPending] = useState(false);
+  const [confirmationData, setConfirmationData] = useState<{
+    message: string;
+    values: UpdateFeesFormValues;
+  } | null>(null);
   const router = useRouter();
 
   const form = useForm<UpdateFeesFormValues>({
@@ -96,13 +100,17 @@ export function UpdateFeesModal({
     form.setFieldValue("lateFee", calculatedLateFee / 100);
   };
 
-  const handleSubmit = async (values: UpdateFeesFormValues) => {
+  const handleSubmit = async (
+    values: UpdateFeesFormValues,
+    forceAdjust = false,
+  ) => {
     setIsPending(true);
 
     const result = await updateFeesApi({
       orderId,
       lateFee: Math.round(values.lateFee * 100),
       damageFee: Math.round(values.damageFee * 100),
+      forceAdjustPaid: forceAdjust,
     });
 
     if (result.isErr()) {
@@ -115,6 +123,13 @@ export function UpdateFeesModal({
       return;
     }
 
+    const data = result.value;
+    if (data.needsConfirmation && data.message) {
+      setConfirmationData({ message: data.message, values });
+      setIsPending(false);
+      return;
+    }
+
     notifications.show({
       title: "Recargos Actualizados",
       message: "Los recargos han sido aplicados correctamente.",
@@ -123,72 +138,103 @@ export function UpdateFeesModal({
     });
 
     onClose();
+    setConfirmationData(null);
     router.refresh();
     setIsPending(false);
   };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={
-        <Group gap="xs">
-          <IconAlertTriangle size={20} color="var(--mantine-color-orange-6)" />
-          <Text fw={700}>Gestionar Recargos</Text>
-        </Group>
-      }
-      centered
-    >
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack>
-          <Group align="flex-end" gap="xs">
+    <>
+      <Modal
+        opened={opened}
+        onClose={onClose}
+        title={
+          <Group gap="xs">
+            <IconAlertTriangle
+              size={20}
+              color="var(--mantine-color-orange-6)"
+            />
+            <Text fw={700}>Gestionar Recargos</Text>
+          </Group>
+        }
+        centered
+      >
+        <form onSubmit={form.onSubmit((v) => handleSubmit(v))}>
+          <Stack>
+            <Group align="flex-end" gap="xs">
+              <NumberInput
+                label="Recargo por Retraso"
+                prefix="$"
+                decimalScale={2}
+                fixedDecimalScale
+                min={0}
+                {...form.getInputProps("lateFee")}
+                style={{ flex: 1 }}
+              />
+              <Tooltip label="Sugerir por retraso actual">
+                <ActionIcon
+                  variant="light"
+                  size={36}
+                  color="blue"
+                  onClick={handleAutoCalculate}
+                >
+                  <IconClockPlay size={20} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+
             <NumberInput
-              label="Recargo por Retraso"
+              label="Recargo por Daños / Otros"
               prefix="$"
               decimalScale={2}
               fixedDecimalScale
               min={0}
-              {...form.getInputProps("lateFee")}
-              style={{ flex: 1 }}
+              {...form.getInputProps("damageFee")}
             />
-            <Tooltip label="Sugerir por retraso actual">
-              <ActionIcon
-                variant="light"
-                size={36}
-                color="blue"
-                onClick={handleAutoCalculate}
+
+            <Divider my="xs" />
+
+            <Group justify="flex-end">
+              <Button variant="subtle" onClick={onClose} disabled={isPending}>
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                color="orange"
+                loading={isPending}
+                leftSection={<IconReceipt size={18} />}
               >
-                <IconClockPlay size={20} />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
+                Aplicar Recargos
+              </Button>
+            </Group>
+          </Stack>
+        </form>
+      </Modal>
 
-          <NumberInput
-            label="Recargo por Daños / Otros"
-            prefix="$"
-            decimalScale={2}
-            fixedDecimalScale
-            min={0}
-            {...form.getInputProps("damageFee")}
-          />
-
-          <Divider my="xs" />
-
+      <Modal
+        opened={confirmationData !== null}
+        onClose={() => setConfirmationData(null)}
+        title="Confirmar Ajuste de Pago"
+        centered
+      >
+        <Stack>
+          <Text size="sm">{confirmationData?.message}</Text>
           <Group justify="flex-end">
-            <Button variant="subtle" onClick={onClose} disabled={isPending}>
+            <Button variant="subtle" onClick={() => setConfirmationData(null)}>
               Cancelar
             </Button>
             <Button
-              type="submit"
               color="orange"
+              onClick={() =>
+                confirmationData && handleSubmit(confirmationData.values, true)
+              }
               loading={isPending}
-              leftSection={<IconReceipt size={18} />}
             >
-              Aplicar Recargos
+              Confirmar y Ajustar
             </Button>
           </Group>
         </Stack>
-      </form>
-    </Modal>
+      </Modal>
+    </>
   );
 }
