@@ -1,16 +1,16 @@
-import { ResultAsync, err, ok } from "neverthrow";
+import { ResultAsync, err, ok, errAsync } from "neverthrow";
 import { 
   {{Name}}InputSchema, 
   {{Name}}Input, 
   {{Name}}ResponseSchema,
-  {{Name}}Response 
+  {{Name}}SuccessData 
 } from "../schemas/{{kebab}}.schema";
 
-export const {{name}}Api = (input: {{Name}}Input): ResultAsync<NonNullable<{{Name}}Response["data"]>, string> => {
+export const {{name}}Api = (input: {{Name}}Input): ResultAsync<{{Name}}SuccessData, string> => {
   // 1. Validate Input
   const validationInput = {{Name}}InputSchema.safeParse(input);
   if (!validationInput.success) {
-    return ResultAsync.fromErr("Datos de entrada inválidos");
+    return errAsync("Datos de entrada inválidos");
   }
 
   // 2. Fetch and Validate Response
@@ -19,7 +19,7 @@ export const {{name}}Api = (input: {{Name}}Input): ResultAsync<NonNullable<{{Nam
       const res = await fetch("/api/{{group}}/{{kebab}}", {
         method: "POST", // Change if needed
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validationInput.data),
+        body: JSON.stringify(input),
       });
       return await res.json();
     },
@@ -28,6 +28,7 @@ export const {{name}}Api = (input: {{Name}}Input): ResultAsync<NonNullable<{{Nam
     .andThen((json) => {
       const result = {{Name}}ResponseSchema.safeParse(json);
       if (!result.success) {
+        console.error("Schema validation failed:", result.error);
         return err("Respuesta del servidor con formato inválido");
       }
       

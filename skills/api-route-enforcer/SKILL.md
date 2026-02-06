@@ -11,11 +11,13 @@ This project uses **Services** for logic, **API Routes** as thin wrappers, and *
 
 1. **🚫 No Server Actions**: Do not use `use server`.
 2. **🚫 No `any` / No `as`**: Use Zod schemas to validate all inputs and outputs.
-3. **✅ Dual Schema**: Every API must have:
-    - `InputSchema`: Validates the request body.
-    - `ResponseSchema`: Validates the full envelope using `z.or` (e.g., `z.object({ data: T }).or(z.object({ error: z.string() }))`).
+3. **✅ Triple Schema**: Every API must have:
+    - `FormSchema`: (Optional) For UI validation using native types (like `Date`).
+    - `InputSchema`: Validates the raw request body. Use `.transform()` to convert to business types.
+    - `ResponseSchema`: Validates the full envelope using `z.or`.
 4. **✅ Client Bridge**: A mandatory function in `src/features/[feature]/api/` that:
-    - Validates parameters with `InputSchema`.
+    - Takes `z.input<typeof InputSchema>` as parameters.
+    - Validates parameters with `InputSchema.safeParse`.
     - Performs the `fetch`.
     - Validates the response with `ResponseSchema`.
     - Returns a `ResultAsync`.
