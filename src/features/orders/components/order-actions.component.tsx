@@ -15,7 +15,6 @@ import {
 import { OrderStatus } from "@/lib/db/types";
 import {
   IconPackageExport,
-  IconPackageImport,
   IconX,
   IconAlertTriangle,
   IconChevronDown,
@@ -177,7 +176,6 @@ export function OrderActions({
               Cancelar
             </Button>
             <Button
-              color="green"
               onClick={() => confirmStatus && handleUpdateStatus(confirmStatus)}
               loading={isPending}
             >

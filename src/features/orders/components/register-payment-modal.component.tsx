@@ -110,7 +110,12 @@ export function RegisterPaymentModal({
               Saldo pendiente: ${(remainingAmountInCents / 100).toFixed(2)}
             </Text>
             <Group gap="xs">
-              <Button variant="subtle" onClick={onClose} disabled={isPending}>
+              <Button
+                variant="subtle"
+                color="red"
+                onClick={onClose}
+                disabled={isPending}
+              >
                 Cancelar
               </Button>
               <Button type="submit" color="green" loading={isPending}>

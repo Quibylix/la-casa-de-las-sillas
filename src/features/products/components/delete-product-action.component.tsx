@@ -43,7 +43,7 @@ export function DeleteProductAction({ productId, productName }: Props) {
     notifications.show({
       title: "Producto Eliminado",
       message: `El producto ${productName} ha sido eliminado.`,
-      color: "blue",
+      color: "green",
     });
 
     setIsPending(false);
@@ -68,7 +68,12 @@ export function DeleteProductAction({ productId, productName }: Props) {
             </Text>
           </Group>
           <Group justify="flex-end">
-            <Button variant="subtle" onClick={close} disabled={isPending}>
+            <Button
+              variant="subtle"
+              color="red"
+              onClick={close}
+              disabled={isPending}
+            >
               Cancelar
             </Button>
             <Button color="red" onClick={handleDelete} loading={isPending}>

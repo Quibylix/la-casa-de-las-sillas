@@ -195,11 +195,14 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
         <Stack>
           <Text size="sm">{confirmationData?.message}</Text>
           <Group justify="flex-end">
-            <Button variant="subtle" onClick={() => setConfirmationData(null)}>
+            <Button
+              variant="subtle"
+              color="red"
+              onClick={() => setConfirmationData(null)}
+            >
               Cancelar
             </Button>
             <Button
-              color="orange"
               onClick={() =>
                 confirmationData && handleSubmit(confirmationData.values, true)
               }

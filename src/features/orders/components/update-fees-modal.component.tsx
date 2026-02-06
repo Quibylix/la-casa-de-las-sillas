@@ -195,7 +195,12 @@ export function UpdateFeesModal({
             <Divider my="xs" />
 
             <Group justify="flex-end">
-              <Button variant="subtle" onClick={onClose} disabled={isPending}>
+              <Button
+                variant="subtle"
+                color="red"
+                onClick={onClose}
+                disabled={isPending}
+              >
                 Cancelar
               </Button>
               <Button
@@ -210,7 +215,6 @@ export function UpdateFeesModal({
           </Stack>
         </form>
       </Modal>
-
       <Modal
         opened={confirmationData !== null}
         onClose={() => setConfirmationData(null)}
@@ -220,7 +224,11 @@ export function UpdateFeesModal({
         <Stack>
           <Text size="sm">{confirmationData?.message}</Text>
           <Group justify="flex-end">
-            <Button variant="subtle" onClick={() => setConfirmationData(null)}>
+            <Button
+              variant="subtle"
+              color="red"
+              onClick={() => setConfirmationData(null)}
+            >
               Cancelar
             </Button>
             <Button
