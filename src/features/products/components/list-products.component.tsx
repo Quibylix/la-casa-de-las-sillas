@@ -15,6 +15,7 @@ import {
 } from "@mantine/core";
 import { Product } from "../schemas/list-products.schema";
 import { EditProductAction } from "./edit-product-action.component";
+import { DeleteProductAction } from "./delete-product-action.component";
 
 type Props = {
   products: Product[];
@@ -43,6 +44,10 @@ export function ListProducts({ products }: Props) {
       <TableTd>
         <Group gap="xs">
           <EditProductAction product={product} />
+          <DeleteProductAction
+            productId={product.id}
+            productName={product.name}
+          />
         </Group>
       </TableTd>
     </TableTr>
