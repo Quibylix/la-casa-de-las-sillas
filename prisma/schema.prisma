@@ -16,12 +16,13 @@ enum OrderStatus {
 }
 
 model Product {
-  id    String      @id @default(uuid())
-  slug  String      @unique
-  name  String
-  type  String
-  stock Int
-  price Int
+  id       String  @id @default(uuid())
+  slug     String  @unique
+  name     String
+  type     String
+  stock    Int
+  price    Int
+  isActive Boolean @default(true)
 
   orderItems OrderItem[]
 }

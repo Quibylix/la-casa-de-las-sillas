@@ -6,6 +6,7 @@ export const listProductsService = () => {
   return ResultAsync.fromThrowable(
     async (): Promise<ListProductsResponse> => {
       const products = await db.product.findMany({
+        where: { isActive: true },
         orderBy: [{ type: "asc" }, { name: "asc" }],
       });
 
