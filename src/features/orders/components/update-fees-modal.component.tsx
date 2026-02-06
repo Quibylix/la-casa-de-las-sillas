@@ -10,6 +10,7 @@ import {
   Divider,
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { zodResolver } from "mantine-form-zod-resolver";
 import { useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { useRouter } from "next/navigation";
@@ -19,15 +20,14 @@ import {
   IconClockPlay,
   IconReceipt,
 } from "@tabler/icons-react";
-import { ResultAsync, ok, err } from "neverthrow";
-import { ApiResponse } from "@/lib/api";
-import {
-  UpdateFeesResponse,
-  UpdateFeesResponseSchema,
-} from "../schemas/update-fees.schema";
 import dayjs from "dayjs";
 import { calculateTotal } from "../utils/calculate-total.util";
 import { PRODUCTS } from "../constants/base-products.constant";
+import {
+  UpdateFeesFormSchema,
+  UpdateFeesFormValues,
+} from "../schemas/update-fees.schema";
+import { updateFeesApi } from "../api/update-fees.api";
 
 type Props = {
   opened: boolean;
@@ -56,15 +56,12 @@ export function UpdateFeesModal({
   const [isPending, setIsPending] = useState(false);
   const router = useRouter();
 
-  const form = useForm({
+  const form = useForm<UpdateFeesFormValues>({
     initialValues: {
       lateFee: initialLateFee / 100,
       damageFee: initialDamageFee / 100,
     },
-    validate: {
-      lateFee: (value) => (value < 0 ? "No puede ser negativo" : null),
-      damageFee: (value) => (value < 0 ? "No puede ser negativo" : null),
-    },
+    validate: zodResolver(UpdateFeesFormSchema),
   });
 
   const handleAutoCalculate = () => {
@@ -99,55 +96,34 @@ export function UpdateFeesModal({
     form.setFieldValue("lateFee", calculatedLateFee / 100);
   };
 
-  const handleSubmit = async (values: typeof form.values) => {
+  const handleSubmit = async (values: UpdateFeesFormValues) => {
     setIsPending(true);
 
-    const lateFeeCents = Math.round(values.lateFee * 100);
-    const damageFeeCents = Math.round(values.damageFee * 100);
+    const result = await updateFeesApi({
+      orderId,
+      lateFee: Math.round(values.lateFee * 100),
+      damageFee: Math.round(values.damageFee * 100),
+    });
 
-    const result = await ResultAsync.fromThrowable(
-      async () => {
-        const res = await fetch("/api/orders/update-fees", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderId,
-            lateFee: lateFeeCents,
-            damageFee: damageFeeCents,
-          }),
-        });
-        return (await res.json()) as ApiResponse<UpdateFeesResponse>;
-      },
-      (error) => (error instanceof Error ? error.message : "Error de red"),
-    )()
-      .andThen((res) => (res.error ? err(res.error) : ok(res.data)))
-      .andThen((data) => {
-        const validation = UpdateFeesResponseSchema.safeParse(data);
-        return validation.success
-          ? ok(validation.data)
-          : err("Respuesta del servidor inválida");
+    if (result.isErr()) {
+      notifications.show({
+        title: "Error",
+        message: result.error,
+        color: "red",
       });
+      setIsPending(false);
+      return;
+    }
 
-    result.match(
-      () => {
-        notifications.show({
-          title: "Recargos Actualizados",
-          message: "Los recargos han sido aplicados correctamente.",
-          color: "green",
-          icon: <IconCheck size={18} />,
-        });
-        onClose();
-        router.refresh();
-      },
-      (error) => {
-        notifications.show({
-          title: "Error",
-          message: error,
-          color: "red",
-        });
-      },
-    );
+    notifications.show({
+      title: "Recargos Actualizados",
+      message: "Los recargos han sido aplicados correctamente.",
+      color: "green",
+      icon: <IconCheck size={18} />,
+    });
 
+    onClose();
+    router.refresh();
     setIsPending(false);
   };
 

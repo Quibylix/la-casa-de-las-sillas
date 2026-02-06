@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
 import { ResultAsync } from "neverthrow";
 import {
-  UpdateFeesInput,
+  UpdateFeesParsedInput,
   UpdateFeesResponse,
 } from "../schemas/update-fees.schema";
 import { OrderStatus } from "@/lib/db/types";
 
-export const updateFeesService = (data: UpdateFeesInput) => {
+export const updateFeesService = (data: UpdateFeesParsedInput) => {
   return ResultAsync.fromThrowable(
     async (): Promise<UpdateFeesResponse> => {
       const order = await db.order.findUnique({
@@ -31,9 +31,11 @@ export const updateFeesService = (data: UpdateFeesInput) => {
       });
 
       return {
-        success: true,
-        lateFee: updatedOrder.lateFee,
-        damageFee: updatedOrder.damageFee,
+        data: {
+          success: true,
+          lateFee: updatedOrder.lateFee,
+          damageFee: updatedOrder.damageFee,
+        },
       };
     },
     (error) =>
