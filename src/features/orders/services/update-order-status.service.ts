@@ -1,11 +1,16 @@
 import { db } from "@/lib/db";
 import { ResultAsync } from "neverthrow";
-import { UpdateOrderStatusInput } from "../schemas/update-order-status.schema";
+import {
+  UpdateOrderStatusParsedInput,
+  UpdateOrderStatusResponse,
+} from "../schemas/update-order-status.schema";
 import { OrderStatus } from "@/lib/db/types";
 
-export const updateOrderStatusService = (data: UpdateOrderStatusInput) => {
+export const updateOrderStatusService = (
+  data: UpdateOrderStatusParsedInput,
+) => {
   return ResultAsync.fromThrowable(
-    async () => {
+    async (): Promise<UpdateOrderStatusResponse> => {
       const order = await db.order.findUnique({
         where: { id: data.id },
         select: {
@@ -38,10 +43,12 @@ export const updateOrderStatusService = (data: UpdateOrderStatusInput) => {
         );
       }
 
-      return await db.order.update({
+      await db.order.update({
         where: { id: data.id },
         data: { status: data.status },
       });
+
+      return { data: { success: true } };
     },
     (error) =>
       error instanceof Error ? error.message : "Error al actualizar el estado",

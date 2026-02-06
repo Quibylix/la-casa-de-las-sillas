@@ -24,12 +24,7 @@ import {
 import { useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { useRouter } from "next/navigation";
-import { ApiResponse } from "@/lib/api";
-import { err, ok, ResultAsync } from "neverthrow";
-import {
-  UpdateOrderStatusResponse,
-  UpdateOrderStatusResponseSchema,
-} from "../schemas/update-order-status.schema";
+import { updateOrderStatusApi } from "../api/update-order-status.api";
 
 type Props = {
   orderId: string;
@@ -59,44 +54,26 @@ export function OrderActions({
     setIsPending(true);
     setConfirmStatus(null);
 
-    const result = await ResultAsync.fromThrowable(
-      async () => {
-        const res = await fetch("/api/orders/update-status", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: orderId, status }),
-        });
-        return (await res.json()) as ApiResponse<UpdateOrderStatusResponse>;
-      },
-      (error) => (error instanceof Error ? error.message : "Error de red"),
-    )()
-      .andThen((res) => (res.error ? err(res.error) : ok(res.data)))
-      .andThen((data) => {
-        const validation = UpdateOrderStatusResponseSchema.safeParse(data);
-        return validation.success
-          ? ok(validation.data)
-          : err("Respuesta del servidor inválida");
+    const result = await updateOrderStatusApi({ id: orderId, status });
+
+    if (result.isErr()) {
+      notifications.show({
+        title: "Error",
+        message: result.error,
+        color: "red",
       });
+      setIsPending(false);
+      return;
+    }
 
-    result.match(
-      () => {
-        notifications.show({
-          title: "Estado Actualizado",
-          message: "El estado de la orden ha sido actualizado correctamente.",
-          color: "green",
-          icon: <IconCircleCheck size={18} />,
-        });
-        router.refresh();
-      },
-      (error) => {
-        notifications.show({
-          title: "Error",
-          message: error,
-          color: "red",
-        });
-      },
-    );
+    notifications.show({
+      title: "Estado Actualizado",
+      message: "El estado de la orden ha sido actualizado correctamente.",
+      color: "green",
+      icon: <IconCircleCheck size={18} />,
+    });
 
+    router.refresh();
     setIsPending(false);
   };
 
@@ -137,7 +114,7 @@ export function OrderActions({
     options.push({
       label: "Devolución Exitosa",
       status: OrderStatus.RETURNED,
-      icon: <IconPackageImport size={16} />,
+      icon: <IconCircleCheck size={16} />,
       color: "green",
       disabled: hasPendingBalance,
       tooltip: hasPendingBalance
@@ -200,6 +177,7 @@ export function OrderActions({
               Cancelar
             </Button>
             <Button
+              color="green"
               onClick={() => confirmStatus && handleUpdateStatus(confirmStatus)}
               loading={isPending}
             >
