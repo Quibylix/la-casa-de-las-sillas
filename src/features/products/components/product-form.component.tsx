@@ -9,8 +9,9 @@ import {
   Stack,
   Group,
   LoadingOverlay,
+  Autocomplete,
 } from "@mantine/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { notifications } from "@mantine/notifications";
 import { useRouter } from "next/navigation";
 import { IconDeviceFloppy, IconCheck } from "@tabler/icons-react";
@@ -24,6 +25,7 @@ import {
   UpdateProductFormSchema,
   UpdateProductFormValues,
 } from "../schemas/update-product.schema";
+import { getProductTypesApi } from "../api/get-product-types.api";
 
 type Props =
   | {
@@ -43,7 +45,19 @@ export function ProductForm({
   isEditing = false,
 }: Props) {
   const [isPending, setIsPending] = useState(false);
+  const [existingTypes, setExistingTypes] = useState<string[]>([]);
   const router = useRouter();
+
+  const DEBOUNCE_DELAY = 500;
+  const typesTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    getProductTypesApi().then((result) => {
+      if (result.isOk()) {
+        setExistingTypes(result.value);
+      }
+    });
+  }, []);
 
   const form = useForm<CreateProductFormValues | UpdateProductFormValues>({
     initialValues: initialValues ?? {
@@ -55,6 +69,20 @@ export function ProductForm({
     validate: zod4Resolver(
       isEditing ? UpdateProductFormSchema : CreateProductFormSchema,
     ),
+    onValuesChange: (values, prevValues) => {
+      if (values.type !== prevValues.type) {
+        if (typesTimerRef.current) {
+          clearTimeout(typesTimerRef.current);
+        }
+
+        typesTimerRef.current = setTimeout(async () => {
+          const result = await getProductTypesApi();
+          if (result.isOk()) {
+            setExistingTypes(result.value);
+          }
+        }, DEBOUNCE_DELAY);
+      }
+    },
   });
 
   const handleSubmit = async (
@@ -123,10 +151,11 @@ export function ProductForm({
             {...form.getInputProps("name")}
           />
 
-          <TextInput
+          <Autocomplete
             label="Tipo de Producto"
             placeholder="Ej: CHAIR, MESA, MANTEL"
             required
+            data={existingTypes}
             {...form.getInputProps("type")}
           />
 
@@ -148,6 +177,14 @@ export function ProductForm({
           </Group>
 
           <Group justify="flex-end" mt="md">
+            <Button
+              variant="subtle"
+              color="red"
+              onClick={onSuccess}
+              disabled={isPending}
+            >
+              Cancelar
+            </Button>
             <Button
               type="submit"
               leftSection={<IconDeviceFloppy size={18} />}
