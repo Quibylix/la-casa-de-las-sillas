@@ -12,7 +12,7 @@ import {
   Stack,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconHome, IconList, IconPlus } from "@tabler/icons-react";
+import { IconHome, IconList, IconPlus, IconPackage } from "@tabler/icons-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -63,6 +63,18 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               label="Órdenes"
               leftSection={<IconList size={16} />}
               active={pathname === "/orders"}
+              onClick={close}
+            />
+          </Link>
+          <Link
+            href="/inventory"
+            style={{ textDecoration: "none", color: "inherit" }}
+          >
+            <NavLink
+              component="div"
+              label="Inventario"
+              leftSection={<IconPackage size={16} />}
+              active={pathname === "/inventory"}
               onClick={close}
             />
           </Link>
