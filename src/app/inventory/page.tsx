@@ -1,7 +1,7 @@
-import { Container, Title, Stack, Group, Button } from "@mantine/core";
+import { Container, Title, Stack, Group } from "@mantine/core";
 import { listProductsService } from "@/features/products/services/list-products.service";
 import { ListProducts } from "@/features/products/components/list-products.component";
-import { IconPlus } from "@tabler/icons-react";
+import { AddProductAction } from "@/features/products/components/add-product-action.component";
 
 export default async function InventoryPage() {
   const result = await listProductsService();
@@ -28,7 +28,7 @@ export default async function InventoryPage() {
       <Stack gap="lg">
         <Group justify="space-between">
           <Title order={1}>Inventario de Productos</Title>
-          <Button leftSection={<IconPlus size={18} />}>Nuevo Producto</Button>
+          <AddProductAction />
         </Group>
 
         <ListProducts products={response.data} />
