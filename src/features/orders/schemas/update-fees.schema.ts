@@ -2,16 +2,24 @@ import { z } from "zod";
 import { numericSchema } from "@/schemas/numeric.schema";
 
 export const UpdateFeesFormSchema = z.object({
-  lateFee: numericSchema("Recargo por Retraso").pipe(z.number().nonnegative()),
-  damageFee: numericSchema("Recargo por Daños").pipe(z.number().nonnegative()),
+  lateFee: numericSchema("Recargo por Retraso").pipe(
+    z.number({ error: "Recargo por retraso debe ser un número" }).nonnegative(),
+  ),
+  damageFee: numericSchema("Recargo por Daños").pipe(
+    z.number({ error: "Recargo por daños debe ser un número" }).nonnegative(),
+  ),
 });
 
 export type UpdateFeesFormValues = z.infer<typeof UpdateFeesFormSchema>;
 
 export const UpdateFeesInputSchema = z.object({
-  orderId: z.string(),
-  lateFee: z.int().nonnegative(),
-  damageFee: z.int().nonnegative(),
+  orderId: z.string({ error: "ID de orden requerido" }),
+  lateFee: z
+    .int({ error: "Recargo por retraso debe ser entero" })
+    .nonnegative(),
+  damageFee: z
+    .int({ error: "Recargo por daños debe ser entero" })
+    .nonnegative(),
   forceAdjustPaid: z.boolean().optional().default(false),
 });
 

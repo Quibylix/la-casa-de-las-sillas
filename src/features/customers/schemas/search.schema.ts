@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const CustomerSearchInputSchema = z.object({
-  q: z.string(),
+  q: z.string().trim(),
 });
 
 export type CustomerSearchInput = z.infer<typeof CustomerSearchInputSchema>;
