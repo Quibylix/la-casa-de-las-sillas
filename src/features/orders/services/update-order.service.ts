@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { ResultAsync } from "neverthrow";
 import {
-  UpdateOrderInput,
+  UpdateOrderParsedInput,
   UpdateOrderResponse,
 } from "../schemas/update-order.schema";
 import { calculateTotal } from "../utils/calculate-total.util";
@@ -9,7 +9,7 @@ import { OrderStatus } from "@/lib/db/types";
 import dayjs from "dayjs";
 import { PRODUCTS } from "../constants/base-products.constant";
 
-export const updateOrderService = (data: UpdateOrderInput) => {
+export const updateOrderService = (data: UpdateOrderParsedInput) => {
   return ResultAsync.fromThrowable(
     async (): Promise<UpdateOrderResponse> => {
       const order = await db.order.findUnique({
@@ -34,9 +34,11 @@ export const updateOrderService = (data: UpdateOrderInput) => {
 
       if (newFinalTotal < order.totalPaid && !data.forceAdjustPaid) {
         return {
-          success: false,
-          needsConfirmation: true,
-          message: `El nuevo total ($${(newFinalTotal / 100).toFixed(2)}) es menor a lo ya pagado ($${(order.totalPaid / 100).toFixed(2)}). ¿Desea ajustar lo pagado al nuevo total?`,
+          data: {
+            success: false,
+            needsConfirmation: true,
+            message: `El nuevo total ($${(newFinalTotal / 100).toFixed(2)}) es menor a lo ya pagado ($${(order.totalPaid / 100).toFixed(2)}). ¿Desea ajustar lo pagado al nuevo total?`,
+          },
         };
       }
 
@@ -111,7 +113,7 @@ export const updateOrderService = (data: UpdateOrderInput) => {
         });
       });
 
-      return { success: true };
+      return { data: { success: true } };
     },
     (error) =>
       error instanceof Error ? error.message : "Error al actualizar la orden",

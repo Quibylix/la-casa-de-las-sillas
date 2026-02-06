@@ -1,24 +1,46 @@
 import { z } from "zod";
 
-export const UpdateOrderSchema = z.object({
+export const UpdateOrderFormSchema = z.object({
   id: z.string(),
   clientName: z.string().min(2, "Nombre requerido"),
   contact: z.string().min(5, "Contacto requerido"),
-  pickupDate: z.date(),
-  daysRented: z.int().min(1, "Mínimo 1 día"),
-  chairs: z.int().min(0),
-  tables: z.int().min(0),
-  tablecloths: z.int().min(0),
+  pickupDate: z.date("Fecha requerida"),
+  daysRented: z.number().min(1, "Mínimo 1 día"),
+  chairs: z.number().min(0),
+  tables: z.number().min(0),
+  tablecloths: z.number().min(0),
   notes: z.string().optional(),
   forceAdjustPaid: z.boolean().optional().default(false),
 });
 
-export type UpdateOrderInput = z.infer<typeof UpdateOrderSchema>;
+export type UpdateOrderFormValues = z.infer<typeof UpdateOrderFormSchema>;
 
-export const UpdateOrderResponseSchema = z.object({
-  success: z.boolean(),
-  needsConfirmation: z.boolean().optional(),
-  message: z.string().optional(),
+export const UpdateOrderInputSchema = UpdateOrderFormSchema.extend({
+  pickupDate: z
+    .string()
+    .refine((date) => !isNaN(Date.parse(date)), { message: "Fecha inválida" })
+    .transform((date) => new Date(date)),
 });
 
+export type UpdateOrderInput = z.input<typeof UpdateOrderInputSchema>;
+export type UpdateOrderParsedInput = z.infer<typeof UpdateOrderInputSchema>;
+
+export const UpdateOrderResponseSchema = z
+  .object({
+    data: z.object({
+      success: z.boolean(),
+      needsConfirmation: z.boolean().optional(),
+      message: z.string().optional(),
+    }),
+  })
+  .or(
+    z.object({
+      error: z.string(),
+    }),
+  );
+
 export type UpdateOrderResponse = z.infer<typeof UpdateOrderResponseSchema>;
+export type UpdateOrderSuccessData = Extract<
+  UpdateOrderResponse,
+  { data: unknown }
+>["data"];

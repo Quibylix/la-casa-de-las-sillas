@@ -27,7 +27,7 @@ import {
 import Link from "next/link";
 import { OrderActions } from "./order-actions.component";
 import { OrderPaymentSummary } from "./order-payment-summary.component";
-import { OrderFormValues } from "./order-form.component";
+import { UpdateOrderFormValues } from "../schemas/update-order.schema";
 import { PRODUCTS } from "../constants/base-products.constant";
 import { EditOrderAction } from "./edit-order-action.component";
 
@@ -55,7 +55,7 @@ export function OrderDetailView({ order }: Props) {
   const getQuantity = (slug: string) =>
     order.items.find((i) => i.product.slug === slug)?.quantity || 0;
 
-  const initialValues: OrderFormValues = {
+  const initialValues: UpdateOrderFormValues = {
     id: order.id,
     clientName: order.customer.name,
     contact: order.customer.contact,
@@ -71,6 +71,7 @@ export function OrderDetailView({ order }: Props) {
     tables: getQuantity(PRODUCTS.TABLE.slug),
     tablecloths: getQuantity(PRODUCTS.TABLECLOTH.slug),
     notes: order.notes || "",
+    forceAdjustPaid: false,
   };
 
   const isReturned = order.status === OrderStatus.RETURNED;

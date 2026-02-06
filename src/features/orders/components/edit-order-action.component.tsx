@@ -3,10 +3,11 @@
 import { Button, Modal } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconEdit } from "@tabler/icons-react";
-import { OrderForm, OrderFormValues } from "./order-form.component";
+import { OrderForm } from "./order-form.component";
+import { UpdateOrderFormValues } from "../schemas/update-order.schema";
 
 type Props = {
-  initialValues: OrderFormValues;
+  initialValues: UpdateOrderFormValues;
 };
 
 export function EditOrderAction({ initialValues }: Props) {
