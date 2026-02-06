@@ -5,9 +5,3 @@ export enum OrderStatus {
   CANCELLED = "CANCELLED",
   RETURNED_WITH_ISSUES = "RETURNED_WITH_ISSUES",
 }
-
-export enum ProductType {
-  CHAIR = "CHAIR",
-  TABLE = "TABLE",
-  TABLECLOTH = "TABLECLOTH",
-}

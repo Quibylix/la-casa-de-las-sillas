@@ -15,17 +15,11 @@ enum OrderStatus {
   RETURNED_WITH_ISSUES
 }
 
-enum ProductType {
-  CHAIR
-  TABLE
-  TABLECLOTH
-}
-
 model Product {
   id    String      @id @default(uuid())
   slug  String      @unique
   name  String
-  type  ProductType
+  type  String
   stock Int
   price Int
 
