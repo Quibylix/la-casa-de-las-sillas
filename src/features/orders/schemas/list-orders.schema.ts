@@ -9,7 +9,7 @@ export const OrderListItemSchema = z.object({
   }),
   pickupDate: z.date(),
   returnDate: z.date(),
-  status: z.enum(Object.values(OrderStatus)),
+  status: z.enum(OrderStatus),
   totalPrice: z.number(),
 });
 
