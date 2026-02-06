@@ -18,7 +18,7 @@ export function EditProductAction({ product }: Props) {
     name: product.name,
     type: product.type,
     stock: product.stock,
-    price: product.price / 100, // Convert to dollars for form
+    price: product.price / 100,
   };
 
   return (
