@@ -4,10 +4,9 @@ import {
   UpdateOrderParsedInput,
   UpdateOrderResponse,
 } from "../schemas/update-order.schema";
-import { calculateTotal } from "../utils/calculate-total.util";
+import { calculateTotal, CalculationItem } from "../utils/calculate-total.util";
 import { OrderStatus } from "@/lib/db/types";
 import dayjs from "dayjs";
-import { PRODUCTS } from "../constants/base-products.constant";
 
 export const updateOrderService = (data: UpdateOrderParsedInput) => {
   return ResultAsync.fromThrowable(
@@ -23,10 +22,24 @@ export const updateOrderService = (data: UpdateOrderParsedInput) => {
         throw new Error("No se pueden modificar órdenes ya devueltas.");
       }
 
+      const productIds = data.items.map((i) => i.productId);
+      const products = await db.product.findMany({
+        where: { id: { in: productIds } },
+      });
+
+      const calculationItems: CalculationItem[] = data.items.map((item) => {
+        const product = products.find((p) => p.id === item.productId);
+        if (!product)
+          throw new Error(`Producto ${item.productId} no encontrado`);
+        return {
+          type: product.type,
+          quantity: item.quantity,
+          priceAtMoment: product.price,
+        };
+      });
+
       const newTotalPrice = calculateTotal({
-        chairs: data.chairs,
-        tables: data.tables,
-        tablecloths: data.tablecloths,
+        items: calculationItems,
         daysRented: data.daysRented,
       });
 
@@ -51,14 +64,6 @@ export const updateOrderService = (data: UpdateOrderParsedInput) => {
         .add(data.daysRented, "day")
         .toDate();
 
-      const [chair, table, tablecloth] = await Promise.all([
-        db.product.findUniqueOrThrow({ where: { slug: PRODUCTS.CHAIR.slug } }),
-        db.product.findUniqueOrThrow({ where: { slug: PRODUCTS.TABLE.slug } }),
-        db.product.findUniqueOrThrow({
-          where: { slug: PRODUCTS.TABLECLOTH.slug },
-        }),
-      ]);
-
       await db.$transaction(async (tx) => {
         await tx.customer.update({
           where: { id: order.customerId },
@@ -79,35 +84,14 @@ export const updateOrderService = (data: UpdateOrderParsedInput) => {
             totalPaid: finalTotalPaid,
             notes: data.notes,
             items: {
-              create: [
-                ...(data.chairs > 0
-                  ? [
-                      {
-                        productId: chair.id,
-                        quantity: data.chairs,
-                        priceAtMoment: chair.price,
-                      },
-                    ]
-                  : []),
-                ...(data.tables > 0
-                  ? [
-                      {
-                        productId: table.id,
-                        quantity: data.tables,
-                        priceAtMoment: table.price,
-                      },
-                    ]
-                  : []),
-                ...(data.tablecloths > 0
-                  ? [
-                      {
-                        productId: tablecloth.id,
-                        quantity: data.tablecloths,
-                        priceAtMoment: tablecloth.price,
-                      },
-                    ]
-                  : []),
-              ],
+              create: data.items.map((item) => {
+                const product = products.find((p) => p.id === item.productId);
+                return {
+                  productId: item.productId,
+                  quantity: item.quantity,
+                  priceAtMoment: product?.price || 0,
+                };
+              }),
             },
           },
         });

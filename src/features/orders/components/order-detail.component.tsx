@@ -52,9 +52,6 @@ type Props = {
 };
 
 export function OrderDetailView({ order }: Props) {
-  const getQuantity = (slug: string) =>
-    order.items.find((i) => i.product.slug === slug)?.quantity || 0;
-
   const initialValues: UpdateOrderFormValues = {
     id: order.id,
     clientName: order.customer.name,
@@ -67,9 +64,10 @@ export function OrderDetailView({ order }: Props) {
           (1000 * 60 * 60 * 24),
       ),
     ),
-    chairs: getQuantity(PRODUCTS.CHAIR.slug),
-    tables: getQuantity(PRODUCTS.TABLE.slug),
-    tablecloths: getQuantity(PRODUCTS.TABLECLOTH.slug),
+    items: order.items.map((i) => ({
+      productId: i.product.id,
+      quantity: i.quantity,
+    })),
     notes: order.notes || "",
     forceAdjustPaid: false,
   };

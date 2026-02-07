@@ -1,16 +1,23 @@
 import { z } from "zod";
 import { numericSchema } from "@/schemas/numeric.schema";
 
+export const CreateOrderItemSchema = z.object({
+  productId: z.string({ error: "ID de producto requerido" }),
+  quantity: numericSchema("Cantidad").pipe(
+    z.int({ error: "La cantidad debe ser un número entero" }).min(0),
+  ),
+});
+
 export const CreateOrderFormSchema = z.object({
   clientName: z.string().trim().min(2, "Nombre requerido"),
   contact: z.string().trim().min(5, "Contacto requerido"),
   pickupDate: z.date({ error: "Fecha requerida" }),
   daysRented: numericSchema("Días de Renta").pipe(
-    z.int().min(1, "Mínimo 1 día"),
+    z.int({ error: "Días de renta debe ser entero" }).min(1, "Mínimo 1 día"),
   ),
-  chairs: numericSchema("Sillas").pipe(z.int().min(0)),
-  tables: numericSchema("Mesas").pipe(z.int().min(0)),
-  tablecloths: numericSchema("Manteles").pipe(z.int().min(0)),
+  items: z
+    .array(CreateOrderItemSchema)
+    .min(1, "Debe seleccionar al menos un producto"),
   notes: z.string().trim().optional(),
 });
 

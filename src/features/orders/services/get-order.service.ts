@@ -40,8 +40,10 @@ export const getOrderService = (id: string) => {
           quantity: item.quantity,
           priceAtMoment: item.priceAtMoment,
           product: {
+            id: item.product.id,
             name: item.product.name,
             slug: item.product.slug,
+            type: item.product.type,
           },
         })),
         createdAt: order.createdAt,

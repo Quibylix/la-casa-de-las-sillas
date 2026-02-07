@@ -3,11 +3,13 @@ import { OrderStatus } from "@/lib/db/types";
 
 export const OrderItemSchema = z.object({
   id: z.string(),
-  quantity: z.number(),
-  priceAtMoment: z.number(),
+  quantity: z.int(),
+  priceAtMoment: z.int(),
   product: z.object({
+    id: z.string(),
     name: z.string(),
     slug: z.string(),
+    type: z.string(),
   }),
 });
 
@@ -21,10 +23,10 @@ export const OrderDetailSchema = z.object({
   pickupDate: z.date(),
   returnDate: z.date(),
   status: z.enum(OrderStatus),
-  totalPrice: z.number(),
-  lateFee: z.number(),
-  damageFee: z.number(),
-  totalPaid: z.number(),
+  totalPrice: z.int(),
+  lateFee: z.int(),
+  damageFee: z.int(),
+  totalPaid: z.int(),
   notes: z.string().nullable(),
   items: z.array(OrderItemSchema),
   createdAt: z.date(),

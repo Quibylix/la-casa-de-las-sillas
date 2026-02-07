@@ -4,27 +4,37 @@ import {
   CreateOrderParsedInput,
   CreateOrderResponse,
 } from "../schemas/create-order.schema";
-import { calculateTotal } from "../utils/calculate-total.util";
-import { PRICES } from "../constants/prices.constant";
-import { PRODUCTS } from "../constants/base-products.constant";
+import { calculateTotal, CalculationItem } from "../utils/calculate-total.util";
 import { OrderStatus } from "@/lib/db/types";
 import dayjs from "dayjs";
 
 export const createOrderService = (data: CreateOrderParsedInput) => {
   return ResultAsync.fromThrowable(
     async (): Promise<CreateOrderResponse> => {
-      const totalInCents = calculateTotal(data);
+      const productIds = data.items.map((i) => i.productId);
+      const products = await db.product.findMany({
+        where: { id: { in: productIds } },
+      });
+
+      const calculationItems: CalculationItem[] = data.items.map((item) => {
+        const product = products.find((p) => p.id === item.productId);
+        if (!product)
+          throw new Error(`Producto ${item.productId} no encontrado`);
+        return {
+          type: product.type,
+          quantity: item.quantity,
+          priceAtMoment: product.price,
+        };
+      });
+
+      const totalInCents = calculateTotal({
+        items: calculationItems,
+        daysRented: data.daysRented,
+      });
+
       const returnDate = dayjs(data.pickupDate)
         .add(data.daysRented, "day")
         .toDate();
-
-      const [chair, table, tablecloth] = await Promise.all([
-        db.product.findUniqueOrThrow({ where: { slug: PRODUCTS.CHAIR.slug } }),
-        db.product.findUniqueOrThrow({ where: { slug: PRODUCTS.TABLE.slug } }),
-        db.product.findUniqueOrThrow({
-          where: { slug: PRODUCTS.TABLECLOTH.slug },
-        }),
-      ]);
 
       const order = await db.$transaction(async (tx) => {
         let customer = await tx.customer.findFirst({
@@ -49,35 +59,14 @@ export const createOrderService = (data: CreateOrderParsedInput) => {
             status: OrderStatus.RESERVED,
             notes: data.notes,
             items: {
-              create: [
-                ...(data.chairs > 0
-                  ? [
-                      {
-                        productId: chair.id,
-                        quantity: data.chairs,
-                        priceAtMoment: PRICES.CHAIR,
-                      },
-                    ]
-                  : []),
-                ...(data.tables > 0
-                  ? [
-                      {
-                        productId: table.id,
-                        quantity: data.tables,
-                        priceAtMoment: PRICES.TABLE,
-                      },
-                    ]
-                  : []),
-                ...(data.tablecloths > 0
-                  ? [
-                      {
-                        productId: tablecloth.id,
-                        quantity: data.tablecloths,
-                        priceAtMoment: PRICES.TABLECLOTH,
-                      },
-                    ]
-                  : []),
-              ],
+              create: data.items.map((item) => {
+                const product = products.find((p) => p.id === item.productId);
+                return {
+                  productId: item.productId,
+                  quantity: item.quantity,
+                  priceAtMoment: product?.price || 0,
+                };
+              }),
             },
           },
         });

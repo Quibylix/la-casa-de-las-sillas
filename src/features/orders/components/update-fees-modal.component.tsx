@@ -22,7 +22,6 @@ import {
 } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { calculateTotal } from "../utils/calculate-total.util";
-import { PRODUCTS } from "../constants/base-products.constant";
 import {
   UpdateFeesFormSchema,
   UpdateFeesFormValues,
@@ -38,8 +37,10 @@ type Props = {
   returnDate: Date;
   items: {
     quantity: number;
+    priceAtMoment: number;
     product: {
       slug: string;
+      type: string;
     };
   }[];
 };
@@ -79,21 +80,14 @@ export function UpdateFeesModal({
       return;
     }
 
-    let chairs = 0;
-    let tables = 0;
-    let tablecloths = 0;
-
-    items.forEach((item) => {
-      if (item.product.slug === PRODUCTS.CHAIR.slug) chairs += item.quantity;
-      if (item.product.slug === PRODUCTS.TABLE.slug) tables += item.quantity;
-      if (item.product.slug === PRODUCTS.TABLECLOTH.slug)
-        tablecloths += item.quantity;
-    });
+    const calculationItems = items.map((item) => ({
+      type: item.product.type,
+      quantity: item.quantity,
+      priceAtMoment: item.priceAtMoment,
+    }));
 
     const calculatedLateFee = calculateTotal({
-      chairs,
-      tables,
-      tablecloths,
+      items: calculationItems,
       daysRented: delayDays,
     });
 

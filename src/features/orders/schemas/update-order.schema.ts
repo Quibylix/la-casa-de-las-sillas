@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { numericSchema } from "@/schemas/numeric.schema";
 
+export const UpdateOrderItemSchema = z.object({
+  productId: z.string({ error: "ID de producto requerido" }),
+  quantity: numericSchema("Cantidad").pipe(
+    z.int({ error: "La cantidad debe ser un número entero" }).min(0),
+  ),
+});
+
 export const UpdateOrderFormSchema = z.object({
   id: z.string({ error: "ID de orden requerido" }),
   clientName: z.string().trim().min(2, "Nombre requerido"),
@@ -9,15 +16,9 @@ export const UpdateOrderFormSchema = z.object({
   daysRented: numericSchema("Días de Renta").pipe(
     z.int({ error: "Días de renta debe ser entero" }).min(1, "Mínimo 1 día"),
   ),
-  chairs: numericSchema("Sillas").pipe(
-    z.int({ error: "Sillas debe ser entero" }).min(0),
-  ),
-  tables: numericSchema("Mesas").pipe(
-    z.int({ error: "Mesas debe ser entero" }).min(0),
-  ),
-  tablecloths: numericSchema("Manteles").pipe(
-    z.int({ error: "Manteles debe ser entero" }).min(0),
-  ),
+  items: z
+    .array(UpdateOrderItemSchema)
+    .min(1, "Debe seleccionar al menos un producto"),
   notes: z.string().trim().optional(),
   forceAdjustPaid: z.boolean().optional().default(false),
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import "dayjs/locale/es";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "@mantine/form";
 import { zod4Resolver } from "mantine-form-zod-resolver";
 import {
@@ -21,7 +21,6 @@ import {
   Modal,
   Stack,
 } from "@mantine/core";
-import { PRICES } from "@/features/orders/constants/prices.constant";
 import { DatePickerInput } from "@mantine/dates";
 import {
   IconAlertTriangle,
@@ -45,6 +44,8 @@ import {
   UpdateOrderFormValues,
 } from "../schemas/update-order.schema";
 import { useRouter } from "next/navigation";
+import { listProductsApi } from "@/features/products/api/list-products.api";
+import { Product } from "@/features/products/schemas/list-products.schema";
 
 type Props =
   | {
@@ -59,6 +60,7 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
   const initialValues = "initialValues" in props ? props.initialValues : null;
 
   const [isPending, setIsPending] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [confirmationData, setConfirmationData] = useState<{
     message: string;
@@ -72,15 +74,23 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
   >(new Map());
   const clientNamesTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  useEffect(() => {
+    listProductsApi().then((result) => {
+      if (result.isOk()) {
+        setProducts(result.value);
+      } else {
+        setError("Error al cargar el catálogo de productos");
+      }
+    });
+  }, []);
+
   const form = useForm<CreateOrderFormValues | UpdateOrderFormValues>({
     initialValues: initialValues ?? {
       clientName: "",
       contact: "",
       pickupDate: new Date(),
       daysRented: 1,
-      chairs: 0,
-      tables: 0,
-      tablecloths: 0,
+      items: [],
       notes: "",
     },
     validate: zod4Resolver(
@@ -116,7 +126,26 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
     },
   });
 
-  const estimatedTotal = calculateTotal(form.values);
+  const estimatedTotal = useMemo(() => {
+    const calculationItems = form.values.items
+      .map((item) => {
+        const product = products.find((p) => p.id === item.productId);
+
+        if (!product) return null;
+
+        return {
+          type: product.type,
+          quantity: item.quantity,
+          priceAtMoment: product.price,
+        };
+      })
+      .filter((i) => i !== null);
+
+    return calculateTotal({
+      items: calculationItems,
+      daysRented: form.values.daysRented,
+    });
+  }, [form.values.items, form.values.daysRented, products]);
 
   const handleSubmit = async (
     values: CreateOrderFormValues | UpdateOrderFormValues,
@@ -162,7 +191,10 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
 
       const data = result.value;
       if (data.needsConfirmation && data.message) {
-        setConfirmationData({ message: data.message, values });
+        setConfirmationData({
+          message: data.message,
+          values,
+        });
         return;
       }
 
@@ -180,11 +212,49 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
     setIsPending(false);
   };
 
+  const setItemQuantity = (productId: string, quantity: number) => {
+    const currentItems = [...form.values.items];
+    const index = currentItems.findIndex((i) => i.productId === productId);
+
+    if (quantity === 0) {
+      if (index !== -1) {
+        currentItems.splice(index, 1);
+        form.setFieldValue("items", currentItems);
+      }
+      return;
+    }
+
+    if (index !== -1) {
+      currentItems[index].quantity = quantity;
+    } else {
+      currentItems.push({ productId, quantity });
+    }
+    form.setFieldValue("items", currentItems);
+  };
+
+  const getItemQuantity = (productId: string) => {
+    return (
+      form.values.items.find((i) => i.productId === productId)?.quantity || 0
+    );
+  };
+
   const clientKeys = useMemo(() => [...clientOptions.keys()], [clientOptions]);
+
+  const productsByType = useMemo(() => {
+    return products.reduce(
+      (acc, p) => {
+        const type = p.type.toUpperCase();
+        if (!acc[type]) acc[type] = [];
+        acc[type].push(p);
+        return acc;
+      },
+      {} as Record<string, Product[]>,
+    );
+  }, [products]);
 
   return (
     <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
-      <LoadingOverlay visible={isPending} />
+      <LoadingOverlay visible={isPending || products.length === 0} />
 
       <Modal
         opened={confirmationData !== null}
@@ -309,29 +379,40 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
 
         <Divider my="sm" label="Inventario" labelPosition="center" />
 
-        <SimpleGrid cols={{ base: 1, sm: 3 }} mb="xl">
-          <NumberInput
-            label="Sillas"
-            description={`$${(PRICES.CHAIR / 100).toFixed(2)} c/u`}
-            min={0}
-            allowNegative={false}
-            {...form.getInputProps("chairs")}
-          />
-          <NumberInput
-            label="Mesas"
-            description={`$${(PRICES.TABLE / 100).toFixed(2)} c/u`}
-            min={0}
-            allowNegative={false}
-            {...form.getInputProps("tables")}
-          />
-          <NumberInput
-            label="Manteles"
-            description={`$${(PRICES.TABLECLOTH / 100).toFixed(2)} c/u`}
-            min={0}
-            allowNegative={false}
-            {...form.getInputProps("tablecloths")}
-          />
-        </SimpleGrid>
+        <Stack gap="md" mb="xl">
+          {Object.entries(productsByType).map(([type, items]) => (
+            <div key={type}>
+              <Text fw={700} size="sm" tt="uppercase" mb="xs">
+                {type === "CHAIR"
+                  ? "Sillas"
+                  : type === "TABLE"
+                    ? "Mesas"
+                    : type === "TABLECLOTH"
+                      ? "Mantelería"
+                      : type}
+              </Text>
+              <SimpleGrid cols={{ base: 1, sm: 3 }}>
+                {items.map((product) => (
+                  <NumberInput
+                    key={product.id}
+                    label={product.name}
+                    description={`$${(product.price / 100).toFixed(2)} c/u`}
+                    min={0}
+                    max={product.stock}
+                    allowNegative={false}
+                    value={getItemQuantity(product.id)}
+                    onChange={(val) => setItemQuantity(product.id, Number(val))}
+                  />
+                ))}
+              </SimpleGrid>
+            </div>
+          ))}
+          {form.errors.items && (
+            <Text c="red" size="xs">
+              {form.errors.items}
+            </Text>
+          )}
+        </Stack>
 
         <Textarea
           label="Notas"
@@ -350,9 +431,7 @@ export function OrderForm({ isEditing = false, ...props }: Props) {
                   Total a Cobrar:
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {isEditing
-                    ? "Nuevo costo por productos"
-                    : "Incluye descuentos por combo"}
+                  Incluye descuentos por combo automáticos
                 </Text>
               </div>
             </Group>

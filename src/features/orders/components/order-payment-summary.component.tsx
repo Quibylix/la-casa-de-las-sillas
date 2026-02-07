@@ -27,8 +27,10 @@ type Props = {
   status: OrderStatus;
   items: {
     quantity: number;
+    priceAtMoment: number;
     product: {
       slug: string;
+      type: string;
     };
   }[];
 };
