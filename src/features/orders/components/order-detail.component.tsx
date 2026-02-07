@@ -28,7 +28,6 @@ import Link from "next/link";
 import { OrderActions } from "./order-actions.component";
 import { OrderPaymentSummary } from "./order-payment-summary.component";
 import { UpdateOrderFormValues } from "../schemas/update-order.schema";
-import { PRODUCTS } from "../constants/base-products.constant";
 import { EditOrderAction } from "./edit-order-action.component";
 
 const STATUS_LABELS: Record<OrderStatus, string> = {

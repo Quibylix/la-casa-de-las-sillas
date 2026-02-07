@@ -1,15 +1,6 @@
 import { Modal, Button, NumberInput, Stack, Text, Group } from "@mantine/core";
-import { zod4Resolver } from "mantine-form-zod-resolver";
-import { useForm } from "@mantine/form";
-import { useState } from "react";
-import { notifications } from "@mantine/notifications";
-import { useRouter } from "next/navigation";
-import { IconCheck, IconCash } from "@tabler/icons-react";
-import {
-  RegisterPaymentFormSchema,
-  RegisterPaymentFormValues,
-} from "../schemas/register-payment.schema";
-import { registerPaymentApi } from "../api/register-payment.api";
+import { IconCash } from "@tabler/icons-react";
+import { useRegisterPayment } from "../hooks/use-register-payment.hook";
 
 type Props = {
   opened: boolean;
@@ -20,63 +11,20 @@ type Props = {
 
 export function RegisterPaymentModal({
   opened,
-  onClose,
+  onClose: onModalClose,
   orderId,
   remainingAmountInCents,
 }: Props) {
-  const [isPending, setIsPending] = useState(false);
-  const router = useRouter();
-
-  const form = useForm<RegisterPaymentFormValues>({
-    initialValues: {
-      amount: remainingAmountInCents > 0 ? remainingAmountInCents / 100 : 0,
-    },
-    validate: zod4Resolver(RegisterPaymentFormSchema),
+  const { form, isPending, handleSubmit } = useRegisterPayment({
+    orderId,
+    remainingAmountInCents,
+    onSuccess: onModalClose,
   });
-
-  const handleSubmit = async (values: RegisterPaymentFormValues) => {
-    setIsPending(true);
-
-    const amountInCents = Math.round(values.amount * 100);
-
-    if (amountInCents > remainingAmountInCents) {
-      form.setFieldError(
-        "amount",
-        `El pago no puede exceder el saldo pendiente ($${(remainingAmountInCents / 100).toFixed(2)})`,
-      );
-      setIsPending(false);
-      return;
-    }
-
-    const result = await registerPaymentApi({ orderId, amount: amountInCents });
-
-    if (result.isErr()) {
-      notifications.show({
-        title: "Error",
-        message: result.error,
-        color: "red",
-      });
-      setIsPending(false);
-      return;
-    }
-
-    notifications.show({
-      title: "Pago Registrado",
-      message: "El pago ha sido registrado correctamente.",
-      color: "green",
-      icon: <IconCheck size={18} />,
-    });
-
-    form.reset();
-    onClose();
-    router.refresh();
-    setIsPending(false);
-  };
 
   return (
     <Modal
       opened={opened}
-      onClose={onClose}
+      onClose={onModalClose}
       title={
         <Group gap="xs">
           <IconCash size={20} />
@@ -100,7 +48,6 @@ export function RegisterPaymentModal({
             min={0.01}
             step={0.5}
             {...form.getInputProps("amount")}
-            onKeyDown={(e) => console.log(e.key)}
             required
             autoFocus
           />
@@ -113,12 +60,12 @@ export function RegisterPaymentModal({
               <Button
                 variant="subtle"
                 color="red"
-                onClick={onClose}
+                onClick={onModalClose}
                 disabled={isPending}
               >
                 Cancelar
               </Button>
-              <Button type="submit" color="green" loading={isPending}>
+              <Button type="submit" loading={isPending}>
                 Registrar Pago
               </Button>
             </Group>

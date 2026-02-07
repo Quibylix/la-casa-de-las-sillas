@@ -1,7 +1,5 @@
 "use client";
 
-import { useForm } from "@mantine/form";
-import { zod4Resolver } from "mantine-form-zod-resolver";
 import {
   Button,
   TextInput,
@@ -11,21 +9,9 @@ import {
   LoadingOverlay,
   Autocomplete,
 } from "@mantine/core";
-import { useEffect, useRef, useState } from "react";
-import { notifications } from "@mantine/notifications";
-import { useRouter } from "next/navigation";
-import { IconDeviceFloppy, IconCheck } from "@tabler/icons-react";
-import {
-  CreateProductFormSchema,
-  CreateProductFormValues,
-} from "../schemas/create-product.schema";
-import { createProductApi } from "../api/create-product.api";
-import { updateProductApi } from "../api/update-product.api";
-import {
-  UpdateProductFormSchema,
-  UpdateProductFormValues,
-} from "../schemas/update-product.schema";
-import { getProductTypesApi } from "../api/get-product-types.api";
+import { IconDeviceFloppy } from "@tabler/icons-react";
+import { UpdateProductFormValues } from "../schemas/update-product.schema";
+import { useProductForm } from "../hooks/use-product-form.hook";
 
 type Props =
   | {
@@ -44,100 +30,11 @@ export function ProductForm({
   initialValues,
   isEditing = false,
 }: Props) {
-  const [isPending, setIsPending] = useState(false);
-  const [existingTypes, setExistingTypes] = useState<string[]>([]);
-  const router = useRouter();
-
-  const DEBOUNCE_DELAY = 500;
-  const typesTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    getProductTypesApi().then((result) => {
-      if (result.isOk()) {
-        setExistingTypes(result.value);
-      }
-    });
-  }, []);
-
-  const form = useForm<CreateProductFormValues | UpdateProductFormValues>({
-    initialValues: initialValues ?? {
-      name: "",
-      type: "",
-      stock: 0,
-      price: 0,
-    },
-    validate: zod4Resolver(
-      isEditing ? UpdateProductFormSchema : CreateProductFormSchema,
-    ),
-    onValuesChange: (values, prevValues) => {
-      if (values.type !== prevValues.type) {
-        if (typesTimerRef.current) {
-          clearTimeout(typesTimerRef.current);
-        }
-
-        typesTimerRef.current = setTimeout(async () => {
-          const result = await getProductTypesApi();
-          if (result.isOk()) {
-            setExistingTypes(result.value);
-          }
-        }, DEBOUNCE_DELAY);
-      }
-    },
+  const { form, isPending, existingTypes, handleSubmit } = useProductForm({
+    onSuccess,
+    initialValues,
+    isEditing,
   });
-
-  const handleSubmit = async (
-    values: CreateProductFormValues | UpdateProductFormValues,
-  ) => {
-    setIsPending(true);
-
-    if (isEditing && initialValues?.id) {
-      const result = await updateProductApi({
-        ...values,
-        id: initialValues.id,
-      } as UpdateProductFormValues);
-
-      if (result.isErr()) {
-        notifications.show({
-          title: "Error",
-          message: result.error,
-          color: "red",
-        });
-        setIsPending(false);
-        return;
-      }
-
-      notifications.show({
-        title: "Producto Actualizado",
-        message: `El producto ${values.name} ha sido actualizado correctamente.`,
-        color: "green",
-        icon: <IconCheck size={18} />,
-      });
-    } else {
-      const result = await createProductApi(values as CreateProductFormValues);
-
-      if (result.isErr()) {
-        notifications.show({
-          title: "Error",
-          message: result.error,
-          color: "red",
-        });
-        setIsPending(false);
-        return;
-      }
-
-      notifications.show({
-        title: "Producto Creado",
-        message: `El producto ${values.name} ha sido añadido al inventario.`,
-        color: "green",
-        icon: <IconCheck size={18} />,
-      });
-    }
-
-    form.reset();
-    setIsPending(false);
-    onSuccess?.();
-    router.refresh();
-  };
 
   return (
     <div style={{ position: "relative" }}>

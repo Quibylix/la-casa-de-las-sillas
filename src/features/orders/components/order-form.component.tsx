@@ -1,9 +1,6 @@
 "use client";
 
 import "dayjs/locale/es";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm } from "@mantine/form";
-import { zod4Resolver } from "mantine-form-zod-resolver";
 import {
   Button,
   Text,
@@ -27,25 +24,10 @@ import {
   IconCalculator,
   IconDeviceFloppy,
   IconCalendarEvent,
-  IconCheck,
 } from "@tabler/icons-react";
-import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
 import dayjs from "dayjs";
-import { notifications } from "@mantine/notifications";
-import { searchCustomersApi } from "@/features/customers/api/search.api";
-import { createOrderApi } from "../api/create-order.api";
-import { updateOrderApi } from "../api/update-order.api";
-import {
-  CreateOrderFormSchema,
-  CreateOrderFormValues,
-} from "../schemas/create-order.schema";
-import {
-  UpdateOrderFormSchema,
-  UpdateOrderFormValues,
-} from "../schemas/update-order.schema";
-import { useRouter } from "next/navigation";
-import { listProductsApi } from "@/features/products/api/list-products.api";
-import { Product } from "@/features/products/schemas/list-products.schema";
+import { useOrderForm } from "../hooks/use-order-form.hook";
+import { UpdateOrderFormValues } from "../schemas/update-order.schema";
 
 type Props =
   | {
@@ -56,205 +38,27 @@ type Props =
       isEditing?: false;
     };
 
-export function OrderForm({ isEditing = false, ...props }: Props) {
-  const initialValues = "initialValues" in props ? props.initialValues : null;
+export function OrderForm(props: Props) {
+  const isEditing = props.isEditing ?? false;
 
-  const [isPending, setIsPending] = useState(false);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [confirmationData, setConfirmationData] = useState<{
-    message: string;
-    values: CreateOrderFormValues;
-  } | null>(null);
-  const router = useRouter();
-
-  const DEBOUNCE_DELAY = 500;
-  const [clientOptions, setClientNameOptions] = useState<
-    Map<string, { name: string; contact: string }>
-  >(new Map());
-  const clientNamesTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    listProductsApi().then((result) => {
-      if (result.isOk()) {
-        setProducts(result.value);
-      } else {
-        setError("Error al cargar el catálogo de productos");
-      }
-    });
-  }, []);
-
-  const form = useForm<CreateOrderFormValues | UpdateOrderFormValues>({
-    initialValues: initialValues ?? {
-      clientName: "",
-      contact: "",
-      pickupDate: new Date(),
-      daysRented: 1,
-      items: [],
-      notes: "",
-    },
-    validate: zod4Resolver(
-      isEditing ? UpdateOrderFormSchema : CreateOrderFormSchema,
-    ),
-    onValuesChange: (values, prevValues) => {
-      if (values.clientName !== prevValues.clientName) {
-        if (clientNamesTimerRef.current) {
-          clearTimeout(clientNamesTimerRef.current);
-        }
-
-        clientNamesTimerRef.current = setTimeout(async () => {
-          const result = await searchCustomersApi({ q: values.clientName });
-
-          if (result.isErr()) {
-            setClientNameOptions(new Map());
-            return;
-          }
-
-          setClientNameOptions(
-            new Map(
-              result.value.map((customer) => [
-                customer.id,
-                {
-                  name: customer.name,
-                  contact: customer.contact,
-                },
-              ]),
-            ),
-          );
-        }, DEBOUNCE_DELAY);
-      }
-    },
-  });
-
-  const estimatedTotal = useMemo(() => {
-    const calculationItems = form.values.items
-      .map((item) => {
-        const product = products.find((p) => p.id === item.productId);
-
-        if (!product) return null;
-
-        return {
-          type: product.type,
-          quantity: item.quantity,
-          priceAtMoment: product.price,
-        };
-      })
-      .filter((i) => i !== null);
-
-    return calculateTotal({
-      items: calculationItems,
-      daysRented: form.values.daysRented,
-    });
-  }, [form.values.items, form.values.daysRented, products]);
-
-  const handleSubmit = async (
-    values: CreateOrderFormValues | UpdateOrderFormValues,
-    forceAdjust = false,
-  ) => {
-    setIsPending(true);
-    setError(null);
-
-    const handle = async () => {
-      if (!isEditing || !initialValues?.id) {
-        const result = await createOrderApi({
-          ...values,
-          pickupDate: values.pickupDate.toISOString(),
-        });
-
-        if (result.isErr()) {
-          setError(result.error);
-          return;
-        }
-
-        notifications.show({
-          title: "Orden Registrada",
-          message: `La orden para ${values.clientName} ha sido creada con éxito.`,
-          color: "green",
-          icon: <IconCheck size={18} />,
-        });
-        form.reset();
-        router.push(`/orders/${result.value.id}`);
-        return;
-      }
-
-      const result = await updateOrderApi({
-        ...values,
-        id: initialValues.id,
-        pickupDate: values.pickupDate.toISOString(),
-        forceAdjustPaid: forceAdjust,
-      });
-
-      if (result.isErr()) {
-        setError(result.error);
-        return;
-      }
-
-      const data = result.value;
-      if (data.needsConfirmation && data.message) {
-        setConfirmationData({
-          message: data.message,
-          values,
-        });
-        return;
-      }
-
-      notifications.show({
-        title: "Orden Actualizada",
-        message: "Los cambios han sido guardados correctamente.",
-        color: "green",
-        icon: <IconCheck size={18} />,
-      });
-      router.refresh();
-      setConfirmationData(null);
-    };
-
-    await handle();
-    setIsPending(false);
-  };
-
-  const setItemQuantity = (productId: string, quantity: number) => {
-    const currentItems = [...form.values.items];
-    const index = currentItems.findIndex((i) => i.productId === productId);
-
-    if (quantity === 0) {
-      if (index !== -1) {
-        currentItems.splice(index, 1);
-        form.setFieldValue("items", currentItems);
-      }
-      return;
-    }
-
-    if (index !== -1) {
-      currentItems[index].quantity = quantity;
-    } else {
-      currentItems.push({ productId, quantity });
-    }
-    form.setFieldValue("items", currentItems);
-  };
-
-  const getItemQuantity = (productId: string) => {
-    return (
-      form.values.items.find((i) => i.productId === productId)?.quantity || 0
-    );
-  };
-
-  const clientKeys = useMemo(() => [...clientOptions.keys()], [clientOptions]);
-
-  const productsByType = useMemo(() => {
-    return products.reduce(
-      (acc, p) => {
-        const type = p.type.toUpperCase();
-        if (!acc[type]) acc[type] = [];
-        acc[type].push(p);
-        return acc;
-      },
-      {} as Record<string, Product[]>,
-    );
-  }, [products]);
+  const {
+    form,
+    isPending,
+    error,
+    confirmationData,
+    setConfirmationData,
+    clientOptions,
+    clientKeys,
+    estimatedTotal,
+    productsByType,
+    handleSubmit,
+    setItemQuantity,
+    getItemQuantity,
+  } = useOrderForm(props);
 
   return (
     <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
-      <LoadingOverlay visible={isPending || products.length === 0} />
+      <LoadingOverlay visible={isPending || productsByType === null} />
 
       <Modal
         opened={confirmationData !== null}
