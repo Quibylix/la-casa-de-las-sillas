@@ -12,6 +12,7 @@ import {
 import { IconDeviceFloppy } from "@tabler/icons-react";
 import { UpdateProductFormValues } from "../schemas/update-product.schema";
 import { useProductForm } from "../hooks/use-product-form.hook";
+import { useHydrated } from "@/hooks/use-hydrated.hook";
 
 type Props =
   | {
@@ -30,6 +31,7 @@ export function ProductForm({
   initialValues,
   isEditing = false,
 }: Props) {
+  const hydrated = useHydrated();
   const { form, isPending, existingTypes, handleSubmit } = useProductForm({
     onSuccess,
     initialValues,
@@ -38,7 +40,7 @@ export function ProductForm({
 
   return (
     <div style={{ position: "relative" }}>
-      <LoadingOverlay visible={isPending} />
+      <LoadingOverlay visible={isPending || !hydrated} />
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <Stack>
           <TextInput
@@ -46,6 +48,7 @@ export function ProductForm({
             placeholder="Ej: Silla con brazos"
             required
             {...form.getInputProps("name")}
+            disabled={!hydrated}
           />
 
           <Autocomplete
@@ -54,6 +57,7 @@ export function ProductForm({
             required
             data={existingTypes}
             {...form.getInputProps("type")}
+            disabled={!hydrated}
           />
 
           <Group grow>
@@ -61,6 +65,7 @@ export function ProductForm({
               label="Stock Inicial"
               min={0}
               {...form.getInputProps("stock")}
+              disabled={!hydrated}
             />
             <NumberInput
               label="Precio Base"
@@ -70,6 +75,7 @@ export function ProductForm({
               fixedDecimalScale
               min={0}
               {...form.getInputProps("price")}
+              disabled={!hydrated}
             />
           </Group>
 
@@ -78,7 +84,7 @@ export function ProductForm({
               variant="subtle"
               color="red"
               onClick={onSuccess}
-              disabled={isPending}
+              disabled={isPending || !hydrated}
             >
               Cancelar
             </Button>
@@ -86,6 +92,7 @@ export function ProductForm({
               type="submit"
               leftSection={<IconDeviceFloppy size={18} />}
               loading={isPending}
+              disabled={!hydrated}
             >
               {isEditing ? "Guardar Cambios" : "Guardar Producto"}
             </Button>

@@ -1,6 +1,15 @@
-import { Modal, Button, NumberInput, Stack, Text, Group } from "@mantine/core";
+import {
+  Modal,
+  Button,
+  NumberInput,
+  Stack,
+  Text,
+  Group,
+  LoadingOverlay,
+} from "@mantine/core";
 import { IconCash } from "@tabler/icons-react";
 import { useRegisterPayment } from "../hooks/use-register-payment.hook";
+import { useHydrated } from "@/hooks/use-hydrated.hook";
 
 type Props = {
   opened: boolean;
@@ -15,6 +24,7 @@ export function RegisterPaymentModal({
   orderId,
   remainingAmountInCents,
 }: Props) {
+  const hydrated = useHydrated();
   const { form, isPending, handleSubmit } = useRegisterPayment({
     orderId,
     remainingAmountInCents,
@@ -33,7 +43,11 @@ export function RegisterPaymentModal({
       }
       centered
     >
-      <form onSubmit={form.onSubmit(handleSubmit)}>
+      <form
+        style={{ position: "relative" }}
+        onSubmit={form.onSubmit(handleSubmit)}
+      >
+        <LoadingOverlay visible={isPending || !hydrated} />
         <Stack>
           <Text size="sm">
             Ingresa el monto que el cliente está pagando en este momento.
@@ -50,6 +64,7 @@ export function RegisterPaymentModal({
             {...form.getInputProps("amount")}
             required
             autoFocus
+            disabled={!hydrated}
           />
 
           <Group justify="space-between">
@@ -61,11 +76,11 @@ export function RegisterPaymentModal({
                 variant="subtle"
                 color="red"
                 onClick={onModalClose}
-                disabled={isPending}
+                disabled={isPending || !hydrated}
               >
                 Cancelar
               </Button>
-              <Button type="submit" loading={isPending}>
+              <Button type="submit" loading={isPending} disabled={!hydrated}>
                 Registrar Pago
               </Button>
             </Group>

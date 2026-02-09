@@ -28,6 +28,7 @@ import {
 import dayjs from "dayjs";
 import { useOrderForm } from "../hooks/use-order-form.hook";
 import { UpdateOrderFormValues } from "../schemas/update-order.schema";
+import { useHydrated } from "@/hooks/use-hydrated.hook";
 
 type Props =
   | {
@@ -40,6 +41,7 @@ type Props =
 
 export function OrderForm(props: Props) {
   const isEditing = props.isEditing ?? false;
+  const hydrated = useHydrated();
 
   const {
     form,
@@ -58,7 +60,9 @@ export function OrderForm(props: Props) {
 
   return (
     <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
-      <LoadingOverlay visible={isPending || productsByType === null} />
+      <LoadingOverlay
+        visible={isPending || productsByType === null || !hydrated}
+      />
 
       <Modal
         opened={confirmationData !== null}
@@ -73,6 +77,7 @@ export function OrderForm(props: Props) {
               variant="subtle"
               color="red"
               onClick={() => setConfirmationData(null)}
+              disabled={!hydrated}
             >
               Cancelar
             </Button>
@@ -80,6 +85,7 @@ export function OrderForm(props: Props) {
               onClick={() =>
                 confirmationData && handleSubmit(confirmationData.values, true)
               }
+              disabled={!hydrated}
             >
               Confirmar y Ajustar
             </Button>
@@ -133,11 +139,13 @@ export function OrderForm(props: Props) {
                 ? []
                 : options;
             }}
+            disabled={!hydrated}
           />
           <TextInput
             label="Contacto"
             placeholder="Teléfono / WhatsApp"
             {...form.getInputProps("contact")}
+            disabled={!hydrated}
           />
         </SimpleGrid>
 
@@ -151,6 +159,7 @@ export function OrderForm(props: Props) {
             clearable={false}
             {...form.getInputProps("pickupDate")}
             valueFormat="DD [de] MMMM [de] YYYY"
+            disabled={!hydrated}
           />
 
           <NumberInput
@@ -159,6 +168,7 @@ export function OrderForm(props: Props) {
             max={30}
             allowNegative={false}
             {...form.getInputProps("daysRented")}
+            disabled={!hydrated}
           />
 
           <DatePickerInput
@@ -206,6 +216,7 @@ export function OrderForm(props: Props) {
                     allowNegative={false}
                     value={getItemQuantity(product.id)}
                     onChange={(val) => setItemQuantity(product.id, Number(val))}
+                    disabled={!hydrated}
                   />
                 ))}
               </SimpleGrid>
@@ -224,6 +235,7 @@ export function OrderForm(props: Props) {
           mb="xl"
           rows={3}
           {...form.getInputProps("notes")}
+          disabled={!hydrated}
         />
 
         <Paper bg="gray.1" p="sm" radius="md" mb="lg">
@@ -246,7 +258,11 @@ export function OrderForm(props: Props) {
         </Paper>
 
         <Group justify="flex-end">
-          <Button type="submit" leftSection={<IconDeviceFloppy size={20} />}>
+          <Button
+            type="submit"
+            leftSection={<IconDeviceFloppy size={20} />}
+            disabled={!hydrated}
+          >
             {isEditing ? "Guardar Cambios" : "Registrar Orden"}
           </Button>
         </Group>

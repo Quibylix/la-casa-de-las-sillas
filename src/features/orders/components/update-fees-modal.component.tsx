@@ -8,6 +8,7 @@ import {
   ActionIcon,
   Tooltip,
   Divider,
+  LoadingOverlay,
 } from "@mantine/core";
 import {
   IconAlertTriangle,
@@ -15,6 +16,7 @@ import {
   IconReceipt,
 } from "@tabler/icons-react";
 import { useUpdateFees } from "../hooks/use-update-fees.hook";
+import { useHydrated } from "@/hooks/use-hydrated.hook";
 
 type Props = {
   opened: boolean;
@@ -42,6 +44,7 @@ export function UpdateFeesModal({
   returnDate,
   items,
 }: Props) {
+  const hydrated = useHydrated();
   const {
     form,
     isPending,
@@ -75,7 +78,11 @@ export function UpdateFeesModal({
         }
         centered
       >
-        <form onSubmit={form.onSubmit((v) => handleSubmit(v))}>
+        <form
+          style={{ position: "relative" }}
+          onSubmit={form.onSubmit((v) => handleSubmit(v))}
+        >
+          <LoadingOverlay visible={isPending || !hydrated} />
           <Stack>
             <Group align="flex-end" gap="xs">
               <NumberInput
@@ -86,6 +93,7 @@ export function UpdateFeesModal({
                 min={0}
                 {...form.getInputProps("lateFee")}
                 style={{ flex: 1 }}
+                disabled={!hydrated}
               />
               <Tooltip label="Sugerir por retraso actual">
                 <ActionIcon
@@ -93,6 +101,7 @@ export function UpdateFeesModal({
                   size={36}
                   color="blue"
                   onClick={handleAutoCalculate}
+                  disabled={!hydrated}
                 >
                   <IconClockPlay size={20} />
                 </ActionIcon>
@@ -106,6 +115,7 @@ export function UpdateFeesModal({
               fixedDecimalScale
               min={0}
               {...form.getInputProps("damageFee")}
+              disabled={!hydrated}
             />
 
             <Divider my="xs" />
@@ -115,7 +125,7 @@ export function UpdateFeesModal({
                 variant="subtle"
                 color="red"
                 onClick={onClose}
-                disabled={isPending}
+                disabled={isPending || !hydrated}
               >
                 Cancelar
               </Button>
@@ -123,6 +133,7 @@ export function UpdateFeesModal({
                 type="submit"
                 loading={isPending}
                 leftSection={<IconReceipt size={18} />}
+                disabled={!hydrated}
               >
                 Aplicar Recargos
               </Button>
@@ -136,13 +147,14 @@ export function UpdateFeesModal({
         title="Confirmar Ajuste de Pago"
         centered
       >
-        <Stack>
+        <Stack pos="relative">
           <Text size="sm">{confirmationData?.message}</Text>
           <Group justify="flex-end">
             <Button
               variant="subtle"
               color="red"
               onClick={() => setConfirmationData(null)}
+              disabled={isPending || !hydrated}
             >
               Cancelar
             </Button>
@@ -151,6 +163,7 @@ export function UpdateFeesModal({
                 confirmationData && handleSubmit(confirmationData.values, true)
               }
               loading={isPending}
+              disabled={!hydrated}
             >
               Confirmar y Ajustar
             </Button>
