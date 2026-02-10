@@ -7,6 +7,7 @@ import {
 import { calculateTotal, CalculationItem } from "../utils/calculate-total.util";
 import { OrderStatus } from "@/lib/db/types";
 import dayjs from "dayjs";
+import { getAvailability } from "@/features/products/utils/get-availability.util";
 
 export const updateOrderService = (data: UpdateOrderParsedInput) => {
   return ResultAsync.fromThrowable(
@@ -20,6 +21,40 @@ export const updateOrderService = (data: UpdateOrderParsedInput) => {
 
       if (order.status === OrderStatus.RETURNED) {
         throw new Error("No se pueden modificar órdenes ya devueltas.");
+      }
+
+      const returnDate = dayjs(data.pickupDate)
+        .add(data.daysRented, "day")
+        .toDate();
+
+      const activeStatuses: OrderStatus[] = [
+        OrderStatus.RESERVED,
+        OrderStatus.PICKED_UP,
+        OrderStatus.RETURNED_WITH_ISSUES,
+      ];
+
+      if (activeStatuses.includes(order.status as OrderStatus)) {
+        const availability = await getAvailability({
+          items: data.items,
+          pickupDate: data.pickupDate,
+          returnDate: returnDate,
+          excludeOrderId: order.id,
+        });
+
+        const unavailableItems = availability.filter((a) => !a.isAvailable);
+        if (unavailableItems.length > 0) {
+          const productIds = unavailableItems.map((u) => u.productId);
+          const products = await db.product.findMany({
+            where: { id: { in: productIds } },
+          });
+          const errorMsg = unavailableItems
+            .map((u) => {
+              const p = products.find((prod) => prod.id === u.productId);
+              return `${p?.name || u.productId}: solicitado ${u.requested}, disponible ${u.available}`;
+            })
+            .join(", ");
+          throw new Error(`Stock insuficiente: ${errorMsg}`);
+        }
       }
 
       const productIds = data.items.map((i) => i.productId);
@@ -59,10 +94,6 @@ export const updateOrderService = (data: UpdateOrderParsedInput) => {
         data.forceAdjustPaid && newFinalTotal < order.totalPaid
           ? newFinalTotal
           : order.totalPaid;
-
-      const returnDate = dayjs(data.pickupDate)
-        .add(data.daysRented, "day")
-        .toDate();
 
       await db.$transaction(async (tx) => {
         await tx.customer.update({
