@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 let isHydrated = false;
 
 export function useHydrated() {
-  const [hydrated, setHydrated] = useState(false);
+  const [hydrated, setHydrated] = useState(isHydrated);
 
   useEffect(() => {
     if (isHydrated) {
