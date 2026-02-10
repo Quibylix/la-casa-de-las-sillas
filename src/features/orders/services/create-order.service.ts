@@ -7,10 +7,36 @@ import {
 import { calculateTotal, CalculationItem } from "../utils/calculate-total.util";
 import { OrderStatus } from "@/lib/db/types";
 import dayjs from "dayjs";
+import { getAvailability } from "@/features/products/utils/get-availability.util";
 
 export const createOrderService = (data: CreateOrderParsedInput) => {
   return ResultAsync.fromThrowable(
     async (): Promise<CreateOrderResponse> => {
+      const returnDate = dayjs(data.pickupDate)
+        .add(data.daysRented, "day")
+        .toDate();
+
+      const availability = await getAvailability({
+        items: data.items,
+        pickupDate: data.pickupDate,
+        returnDate: returnDate,
+      });
+
+      const unavailableItems = availability.filter((a) => !a.isAvailable);
+      if (unavailableItems.length > 0) {
+        const productIds = unavailableItems.map((u) => u.productId);
+        const products = await db.product.findMany({
+          where: { id: { in: productIds } },
+        });
+        const errorMsg = unavailableItems
+          .map((u) => {
+            const p = products.find((prod) => prod.id === u.productId);
+            return `${p?.name || u.productId}: solicitado ${u.requested}, disponible ${u.available}`;
+          })
+          .join(", ");
+        throw new Error(`Stock insuficiente: ${errorMsg}`);
+      }
+
       const productIds = data.items.map((i) => i.productId);
       const products = await db.product.findMany({
         where: { id: { in: productIds } },
@@ -31,10 +57,6 @@ export const createOrderService = (data: CreateOrderParsedInput) => {
         items: calculationItems,
         daysRented: data.daysRented,
       });
-
-      const returnDate = dayjs(data.pickupDate)
-        .add(data.daysRented, "day")
-        .toDate();
 
       const order = await db.$transaction(async (tx) => {
         let customer = await tx.customer.findFirst({
