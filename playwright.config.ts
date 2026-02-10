@@ -7,15 +7,13 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: "list",
-  timeout: 60000,
-  expect: {
-    timeout: 15000,
-  },
+
   use: {
     baseURL: "http://127.0.0.1:3000",
     trace: "on-first-retry",
-    navigationTimeout: 30000,
   },
+
+  globalSetup: "./tests/global-setup.ts",
 
   projects: [
     {
@@ -35,8 +33,7 @@ export default defineConfig({
   ],
 
   webServer: {
-    command:
-      'DATABASE_URL="file:./test.db" ADMIN_PASSWORD="admin" NEXTAUTH_SECRET="secret" NEXTAUTH_URL="http://127.0.0.1:3000" pnpm dev',
+    command: "pnpm start",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
     env: {
