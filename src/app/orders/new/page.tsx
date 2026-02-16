@@ -5,9 +5,9 @@ import { listProductsService } from "@/features/products/services/list-products.
 export const dynamic = "force-dynamic";
 
 export default async function NewOrderPage() {
-  const result = await listProductsService();
-  const products =
-    result.isOk() && "data" in result.value ? result.value.data : [];
+  const products = (await listProductsService())
+    .map((res) => ("data" in res ? res.data : []))
+    .unwrapOr([]);
 
   return (
     <Container size="sm" py="xl">

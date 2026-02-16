@@ -27,10 +27,9 @@ export default async function OrderDetailPage({ params }: Props) {
   }
 
   const order = orderResult.value;
-  const products =
-    productsResult.isOk() && "data" in productsResult.value
-      ? productsResult.value.data
-      : [];
+  const products = productsResult
+    .map((res) => ("data" in res ? res.data : []))
+    .unwrapOr([]);
 
   if (!order) {
     notFound();
