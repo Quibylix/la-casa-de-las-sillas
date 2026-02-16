@@ -2,6 +2,8 @@ import { Container, Title, Stack } from "@mantine/core";
 import { listOrdersService } from "@/features/orders/services/list-orders.service";
 import { ListOrders } from "@/features/orders/components/list-orders.component";
 
+export const dynamic = "force-dynamic";
+
 export default async function OrdersPage() {
   const result = await listOrdersService();
 

@@ -3,6 +3,8 @@ import { listProductsService } from "@/features/products/services/list-products.
 import { ListProducts } from "@/features/products/components/list-products.component";
 import { AddProductAction } from "@/features/products/components/add-product-action.component";
 
+export const dynamic = "force-dynamic";
+
 export default async function InventoryPage() {
   const result = await listProductsService();
 
