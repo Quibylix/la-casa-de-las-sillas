@@ -29,15 +29,19 @@ import dayjs from "dayjs";
 import { useOrderForm } from "../hooks/use-order-form.hook";
 import { UpdateOrderFormValues } from "../schemas/update-order.schema";
 import { useHydrated } from "@/hooks/use-hydrated.hook";
+import { Product } from "@/features/products/schemas/list-products.schema";
 
-type Props =
+type Props = (
   | {
       isEditing: true;
       initialValues: UpdateOrderFormValues;
     }
   | {
       isEditing?: false;
-    };
+    }
+) & {
+  products: Product[];
+};
 
 export function OrderForm(props: Props) {
   const isEditing = props.isEditing ?? false;
@@ -60,9 +64,7 @@ export function OrderForm(props: Props) {
 
   return (
     <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
-      <LoadingOverlay
-        visible={isPending || productsByType === null || !hydrated}
-      />
+      <LoadingOverlay visible={isPending || !hydrated} />
 
       <Modal
         opened={confirmationData !== null}

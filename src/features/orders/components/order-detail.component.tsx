@@ -29,6 +29,7 @@ import { OrderActions } from "./order-actions.component";
 import { OrderPaymentSummary } from "./order-payment-summary.component";
 import { UpdateOrderFormValues } from "../schemas/update-order.schema";
 import { EditOrderAction } from "./edit-order-action.component";
+import { Product } from "@/features/products/schemas/list-products.schema";
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   [OrderStatus.RESERVED]: "Reservado",
@@ -48,9 +49,10 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
 
 type Props = {
   order: OrderDetail;
+  products: Product[];
 };
 
-export function OrderDetailView({ order }: Props) {
+export function OrderDetailView({ order, products }: Props) {
   const initialValues: UpdateOrderFormValues = {
     id: order.id,
     clientName: order.customer.name,
@@ -86,7 +88,12 @@ export function OrderDetailView({ order }: Props) {
           </Button>
         </Link>
         <Group gap="xs">
-          {!isReturned && <EditOrderAction initialValues={initialValues} />}
+          {!isReturned && (
+            <EditOrderAction
+              initialValues={initialValues}
+              products={products}
+            />
+          )}
           <OrderActions
             orderId={order.id}
             currentStatus={order.status}

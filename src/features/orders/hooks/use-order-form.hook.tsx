@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { IconCheck } from "@tabler/icons-react";
 
 import { searchCustomersApi } from "@/features/customers/api/search.api";
-import { listProductsApi } from "@/features/products/api/list-products.api";
 import { Product } from "@/features/products/schemas/list-products.schema";
 import { calculateTotal } from "@/features/orders/utils/calculate-total.util";
 import { createOrderApi } from "../api/create-order.api";
@@ -22,7 +21,7 @@ import {
   UpdateOrderFormValues,
 } from "../schemas/update-order.schema";
 
-type UseOrderFormProps =
+type UseOrderFormProps = (
   | {
       isEditing: true;
       initialValues: UpdateOrderFormValues;
@@ -30,14 +29,17 @@ type UseOrderFormProps =
   | {
       isEditing?: false;
       initialValues?: undefined;
-    };
+    }
+) & {
+  products: Product[];
+};
 
 export function useOrderForm({
   isEditing = false,
   initialValues,
+  products,
 }: UseOrderFormProps) {
   const [isPending, setIsPending] = useState(false);
-  const [products, setProducts] = useState<Product[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [confirmationData, setConfirmationData] = useState<{
     message: string;
@@ -50,16 +52,6 @@ export function useOrderForm({
     Map<string, { name: string; contact: string }>
   >(new Map());
   const clientNamesTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    listProductsApi().then((result) => {
-      if (result.isOk()) {
-        setProducts(result.value);
-      } else {
-        setError("Error al cargar el catálogo de productos");
-      }
-    });
-  }, []);
 
   const form = useForm<CreateOrderFormValues | UpdateOrderFormValues>({
     initialValues: initialValues ?? {

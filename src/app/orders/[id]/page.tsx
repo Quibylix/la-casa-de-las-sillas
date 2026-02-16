@@ -1,4 +1,5 @@
 import { getOrderService } from "@/features/orders/services/get-order.service";
+import { listProductsService } from "@/features/products/services/list-products.service";
 import { OrderDetailView } from "@/features/orders/components/order-detail.component";
 import { Container, Title, Stack, Alert } from "@mantine/core";
 import { IconAlertCircle } from "@tabler/icons-react";
@@ -10,19 +11,26 @@ type Props = {
 
 export default async function OrderDetailPage({ params }: Props) {
   const { id } = await params;
-  const result = await getOrderService(id);
+  const [orderResult, productsResult] = await Promise.all([
+    getOrderService(id),
+    listProductsService(),
+  ]);
 
-  if (result.isErr()) {
+  if (orderResult.isErr()) {
     return (
       <Container size="xl" py="xl">
         <Alert icon={<IconAlertCircle size={16} />} title="Error" color="red">
-          {result.error}
+          {orderResult.error}
         </Alert>
       </Container>
     );
   }
 
-  const order = result.value;
+  const order = orderResult.value;
+  const products =
+    productsResult.isOk() && "data" in productsResult.value
+      ? productsResult.value.data
+      : [];
 
   if (!order) {
     notFound();
@@ -32,7 +40,7 @@ export default async function OrderDetailPage({ params }: Props) {
     <Container size="xl" py="xl">
       <Stack gap="lg">
         <Title order={1}>Detalle de Orden</Title>
-        <OrderDetailView order={order} />
+        <OrderDetailView order={order} products={products} />
       </Stack>
     </Container>
   );
