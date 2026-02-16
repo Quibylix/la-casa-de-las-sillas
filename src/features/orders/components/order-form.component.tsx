@@ -116,7 +116,7 @@ export function OrderForm(props: Props) {
             label="Cliente"
             placeholder="Nombre completo"
             required
-            value={form.values.clientName}
+            {...form.getInputProps("clientName")}
             onChange={(value) => {
               form.setFieldValue("clientName", value);
             }}
