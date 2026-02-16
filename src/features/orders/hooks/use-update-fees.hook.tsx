@@ -83,10 +83,21 @@ export function useUpdateFees({
   ) => {
     setIsPending(true);
 
+    const parsedResult = UpdateFeesFormSchema.safeParse(values);
+    if (!parsedResult.success) {
+      notifications.show({
+        title: "Error de Validación",
+        message: "Por favor, ingresa recargos válidos.",
+        color: "red",
+      });
+      setIsPending(false);
+      return;
+    }
+
     const result = await updateFeesApi({
       orderId,
-      lateFee: Math.round(values.lateFee * 100),
-      damageFee: Math.round(values.damageFee * 100),
+      lateFee: Math.round(parsedResult.data.lateFee * 100),
+      damageFee: Math.round(parsedResult.data.damageFee * 100),
       forceAdjustPaid: forceAdjust,
     });
 

@@ -21,9 +21,21 @@ export const CreateOrderFormSchema = z.object({
   notes: z.string().trim().optional(),
 });
 
-export type CreateOrderFormValues = z.infer<typeof CreateOrderFormSchema>;
+export type CreateOrderFormValues = z.input<typeof CreateOrderFormSchema>;
 
 export const CreateOrderInputSchema = CreateOrderFormSchema.extend({
+  daysRented: z
+    .int({ error: "Días de renta debe ser un número entero" })
+    .min(1, "Mínimo 1 día"),
+  items: z.array(
+    z.object({
+      productId: z.string({ error: "ID de producto requerido" }),
+      quantity: z
+        .int({ error: "La cantidad debe ser un número entero" })
+        .min(0, "La cantidad no puede ser negativa"),
+    }),
+    { error: "Debe seleccionar al menos un producto" },
+  ),
   pickupDate: z
     .string({ error: "Fecha requerida" })
     .refine((date) => !isNaN(Date.parse(date)), { error: "Fecha inválida" })

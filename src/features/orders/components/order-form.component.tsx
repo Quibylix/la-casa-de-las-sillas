@@ -179,7 +179,7 @@ export function OrderForm(props: Props) {
             locale="es"
             valueFormat="DD [de] MMMM [de] YYYY"
             value={dayjs(form.values.pickupDate, { locale: "es" })
-              .add(form.values.daysRented, "day")
+              .add(Number(form.values.daysRented) || 0, "day")
               .toDate()}
             readOnly
             disabled

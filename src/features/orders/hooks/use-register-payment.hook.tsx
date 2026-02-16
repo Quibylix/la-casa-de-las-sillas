@@ -35,7 +35,18 @@ export function useRegisterPayment({
   const handleSubmit = async (values: RegisterPaymentFormValues) => {
     setIsPending(true);
 
-    const amountInCents = Math.round(values.amount * 100);
+    const parsedResult = RegisterPaymentFormSchema.safeParse(values);
+    if (!parsedResult.success) {
+      notifications.show({
+        title: "Error de Validación",
+        message: "Por favor, ingresa un monto válido.",
+        color: "red",
+      });
+      setIsPending(false);
+      return;
+    }
+
+    const amountInCents = Math.round(parsedResult.data.amount * 100);
 
     if (amountInCents > remainingAmountInCents) {
       form.setFieldError(

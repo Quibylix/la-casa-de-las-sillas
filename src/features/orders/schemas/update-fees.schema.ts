@@ -10,16 +10,16 @@ export const UpdateFeesFormSchema = z.object({
   ),
 });
 
-export type UpdateFeesFormValues = z.infer<typeof UpdateFeesFormSchema>;
+export type UpdateFeesFormValues = z.input<typeof UpdateFeesFormSchema>;
 
 export const UpdateFeesInputSchema = z.object({
   orderId: z.string({ error: "ID de orden requerido" }),
   lateFee: z
-    .int({ error: "Recargo por retraso debe ser entero" })
-    .nonnegative(),
+    .int({ error: "Recargo por retraso debe ser un número entero" })
+    .nonnegative("El recargo por retraso no puede ser negativo"),
   damageFee: z
-    .int({ error: "Recargo por daños debe ser entero" })
-    .nonnegative(),
+    .int({ error: "Recargo por daños debe ser un número entero" })
+    .nonnegative("El recargo por daños no puede ser negativo"),
   forceAdjustPaid: z.boolean().optional().default(false),
 });
 

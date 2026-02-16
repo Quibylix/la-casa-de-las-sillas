@@ -8,10 +8,16 @@ export const CreateProductFormSchema = z.object({
   price: numericSchema("Precio").pipe(z.number().nonnegative()),
 });
 
-export type CreateProductFormValues = z.infer<typeof CreateProductFormSchema>;
+export type CreateProductFormValues = z.input<typeof CreateProductFormSchema>;
 
 export const CreateProductInputSchema = CreateProductFormSchema.extend({
-  price: z.number().transform((val) => Math.round(val * 100)),
+  stock: z
+    .number({ error: "El stock debe ser un número" })
+    .int({ error: "El stock debe ser un número entero" })
+    .nonnegative("El stock no puede ser negativo"),
+  price: z
+    .number({ error: "El precio debe ser un número" })
+    .transform((val) => Math.round(val * 100)),
 });
 
 export type CreateProductInput = z.input<typeof CreateProductInputSchema>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useForm } from "@mantine/form";
 import { zod4Resolver } from "mantine-form-zod-resolver";
 import { notifications } from "@mantine/notifications";
@@ -96,13 +96,14 @@ export function useOrderForm({
   });
 
   const estimatedTotal = useMemo(() => {
+    const daysRented = Number(form.values.daysRented) || 0;
     const calculationItems = form.values.items
       .map((item) => {
         const product = products.find((p) => p.id === item.productId);
         if (!product) return null;
         return {
           type: product.type,
-          quantity: item.quantity,
+          quantity: Number(item.quantity) || 0,
           priceAtMoment: product.price,
         };
       })
@@ -110,7 +111,7 @@ export function useOrderForm({
 
     return calculateTotal({
       items: calculationItems,
-      daysRented: form.values.daysRented,
+      daysRented: daysRented,
     });
   }, [form.values.items, form.values.daysRented, products]);
 
@@ -123,10 +124,17 @@ export function useOrderForm({
 
     const handle = async () => {
       if (isEditing && initialValues?.id) {
+        const valuesToUpdateResult = UpdateOrderFormSchema.safeParse(values);
+
+        if (!valuesToUpdateResult.success) {
+          setError("Error de validación en el formulario");
+          return;
+        }
+
         const result = await updateOrderApi({
-          ...values,
+          ...valuesToUpdateResult.data,
           id: initialValues.id,
-          pickupDate: values.pickupDate.toISOString(),
+          pickupDate: valuesToUpdateResult.data.pickupDate.toISOString(),
           forceAdjustPaid: forceAdjust,
         });
 
@@ -139,7 +147,7 @@ export function useOrderForm({
         if (data.needsConfirmation && data.message) {
           setConfirmationData({
             message: data.message,
-            values,
+            values: valuesToUpdateResult.data as CreateOrderFormValues,
           });
           return;
         }
@@ -153,9 +161,16 @@ export function useOrderForm({
         router.refresh();
         setConfirmationData(null);
       } else {
+        const valuesToCreateResult = CreateOrderFormSchema.safeParse(values);
+
+        if (!valuesToCreateResult.success) {
+          setError("Error de validación en el formulario");
+          return;
+        }
+
         const result = await createOrderApi({
-          ...values,
-          pickupDate: values.pickupDate.toISOString(),
+          ...valuesToCreateResult.data,
+          pickupDate: valuesToCreateResult.data.pickupDate.toISOString(),
         });
 
         if (result.isErr()) {
@@ -165,7 +180,7 @@ export function useOrderForm({
 
         notifications.show({
           title: "Orden Registrada",
-          message: `La orden para ${values.clientName} ha sido creada con éxito.`,
+          message: `La orden para ${valuesToCreateResult.data.clientName} ha sido creada con éxito.`,
           color: "green",
           icon: <IconCheck size={18} />,
         });

@@ -9,14 +9,14 @@ export const RegisterPaymentFormSchema = z.object({
   ),
 });
 
-export type RegisterPaymentFormValues = z.infer<
+export type RegisterPaymentFormValues = z.input<
   typeof RegisterPaymentFormSchema
 >;
 
 export const RegisterPaymentInputSchema = z.object({
   orderId: z.string({ error: "ID de orden requerido" }),
   amount: z
-    .int({ error: "El monto debe ser entero" })
+    .int({ error: "El monto debe ser un número entero" })
     .min(1, "El monto debe ser mayor a 0"),
 });
 

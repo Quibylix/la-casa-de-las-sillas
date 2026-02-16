@@ -75,10 +75,19 @@ export function useProductForm({
     setIsPending(true);
 
     if (isEditing && initialValues?.id) {
-      const result = await updateProductApi({
-        ...values,
-        id: initialValues.id,
-      } as UpdateProductFormValues);
+      const valuesToUpdateResult = UpdateProductFormSchema.safeParse(values);
+
+      if (!valuesToUpdateResult.success) {
+        notifications.show({
+          title: "Error de Validación",
+          message: "Por favor, corrige los errores en el formulario.",
+          color: "red",
+        });
+        setIsPending(false);
+        return;
+      }
+
+      const result = await updateProductApi(valuesToUpdateResult.data);
 
       if (result.isErr()) {
         notifications.show({
@@ -97,7 +106,19 @@ export function useProductForm({
         icon: <IconCheck size={18} />,
       });
     } else {
-      const result = await createProductApi(values as CreateProductFormValues);
+      const valuesToCreateResult = CreateProductFormSchema.safeParse(values);
+
+      if (!valuesToCreateResult.success) {
+        notifications.show({
+          title: "Error de Validación",
+          message: "Por favor, corrige los errores en el formulario.",
+          color: "red",
+        });
+        setIsPending(false);
+        return;
+      }
+
+      const result = await createProductApi(valuesToCreateResult.data);
 
       if (result.isErr()) {
         notifications.show({
