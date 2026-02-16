@@ -20,9 +20,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const [opened, { toggle, close }] = useDisclosure();
   const pathname = usePathname();
 
-  const isLoginPage = pathname === "/auth/login";
+  const isPublicPage = pathname === "/auth/login" || pathname === "/";
 
-  if (isLoginPage) {
+  if (isPublicPage) {
     return <>{children}</>;
   }
 
@@ -45,12 +45,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
       <AppShellNavbar p="md">
         <Stack gap="xs">
-          <Link href="/" style={{ textDecoration: "none", color: "inherit" }}>
+          <Link
+            href="/dashboard"
+            style={{ textDecoration: "none", color: "inherit" }}
+          >
             <NavLink
               component="div"
               label="Inicio"
               leftSection={<IconHome size={16} />}
-              active={pathname === "/"}
+              active={pathname === "/dashboard"}
               onClick={close}
             />
           </Link>
