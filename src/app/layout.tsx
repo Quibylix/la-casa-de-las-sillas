@@ -10,10 +10,23 @@ import {
 } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { AppLayout } from "@/components/layout/app-shell";
+import type { Viewport } from "next";
 
 export const metadata: Metadata = {
   title: "La Casa de las Sillas",
-  description: "La Casa de las Sillas",
+  description: "Sistema de gestión de inventario y reservas",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "La Casa de las Sillas",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#228be6",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
 };
 
 export default function RootLayout({
