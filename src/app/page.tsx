@@ -10,6 +10,7 @@ import {
   Button,
   Divider,
   Paper,
+  AspectRatio,
 } from "@mantine/core";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -45,6 +46,9 @@ export default async function LandingPage() {
   const products = (await listProductsService())
     .map((res) => ("data" in res ? res.data : []))
     .unwrapOr([]);
+
+  const storeLat = process.env.STORE_LAT;
+  const storeLon = process.env.STORE_LON;
 
   return (
     <Box>
@@ -222,6 +226,37 @@ export default async function LandingPage() {
           </SimpleGrid>
         </Container>
       </Box>
+
+      {storeLat && storeLon && (
+        <Box py={100} bg="gray.0">
+          <Container size="lg">
+            <Stack gap="xl">
+              <Box ta="center">
+                <Text c="cyan.7" fw={800} tt="uppercase" lts={1} mb="xs">
+                  Visítanos
+                </Text>
+                <Title order={2} size={48}>
+                  Nuestra ubicación
+                </Title>
+                <Text size="lg" c="dimmed" mt="md">
+                  Pasa por tus sillas y mesas directamente a nuestro local.
+                </Text>
+              </Box>
+              <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
+                <AspectRatio ratio={16 / 9} maw="100%">
+                  <iframe
+                    src={`https://maps.google.com/maps?q=${storeLat},${storeLon}&hl=es&z=16&output=embed`}
+                    title="Ubicación de La Casa de las Sillas"
+                    style={{ border: 0 }}
+                    allowFullScreen
+                    loading="lazy"
+                  />
+                </AspectRatio>
+              </Paper>
+            </Stack>
+          </Container>
+        </Box>
+      )}
 
       <Box py={100} bg="white">
         <Container size="xl">
